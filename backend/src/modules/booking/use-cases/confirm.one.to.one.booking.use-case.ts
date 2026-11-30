@@ -1,4 +1,5 @@
 import { inject, injectable } from "tsyringe";
+// [CONFIRM MESSAGE OFF — client to decide] import type { INotifyBookingConfirmedUseCase } from "../../notification/use-cases/interfaces/notify.booking.confirmed.use-case.interface.js";
 import type { ConfirmOneToOneBookingDto } from "../dto/confirm.one.to.one.booking.dto.js";
 import { CustomError } from "../../../core/errors/custom.error.js";
 import { ResponseMessages } from "../../../core/constants/response.message.js";
@@ -22,6 +23,10 @@ export class ConfirmOneToOneBookingUseCase
 
     @inject("IFacultySlotRepository")
     private readonly _slotRepo: IFacultySlotRepository,
+
+    // [CONFIRM MESSAGE OFF — client to decide]
+    // @inject("INotifyBookingConfirmedUseCase")
+    // private readonly _notifyBookingConfirmed: INotifyBookingConfirmedUseCase,
   ) {}
 
   async execute(dto: ConfirmOneToOneBookingDto): Promise<void> {
@@ -83,5 +88,11 @@ export class ConfirmOneToOneBookingUseCase
     } finally {
       session.endSession();
     }
+
+    /* [CONFIRM MESSAGE OFF — client to decide] Tell the student(s) the class is confirmed.
+       To switch on: uncomment this call and the import + injection above. */
+    // this._notifyBookingConfirmed
+    //   .execute({ bookingIds: [booking.id!] })
+    //   .catch((err: unknown) => console.error("[Notification] Booking confirmed notification failed:", err));
   }
 }

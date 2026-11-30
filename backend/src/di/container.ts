@@ -9,6 +9,7 @@ import { registerCommonDependencies } from "./common.container.js";
 import { registerFacultyDependencies } from "./faculty.container.js";
 import { registerFacultySlotDependencies } from "./faculty.slot.container.js";
 import { registerMediaDependencies } from "./media.container.js";
+import { registerNotificationDependencies } from "./notification.container.js";
 import { registerStudentDependencies } from "./student.container.js";
 import { registerSubjectDependencies } from "./subject.container.js";
 import { registerSubjectVariantDependencies } from "./subject.variant.container.js";
@@ -27,6 +28,7 @@ registerChapterDependencies();
 registerFacultySlotDependencies();   // must come before Faculty (use cases depend on it)
 registerFacultyDependencies();
 registerStudentDependencies();
+registerNotificationDependencies(); // before Booking (booking use cases notify students)
 registerBookingDependencies();
 registerBannerDependencies();
 registerTestimonialDependencies();

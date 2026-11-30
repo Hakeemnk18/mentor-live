@@ -1,28 +1,19 @@
 /**
- * A pool update for one student.
- * - "joined": a new student joined the pool, so the fee per student dropped (sent to the students already in it)
- * - "full":   the last seat was taken, the fee is final (sent to everyone in the pool)
+ * One message to one person, already prepared by a notification use case.
+ *
+ * - `template` + `params`: the message as a template key and its values. WhatsApp only allows
+ *   pre-approved templates for messages we start, so the WhatsApp channel maps the key to an
+ *   approved template and fills it with these values.
+ * - `text`: the same message as plain text (console, or channels that accept free text).
  */
-export type PoolUpdate = {
-  kind: "joined" | "full";
+export type NotificationMessage = {
   to: { name: string; phoneNumber: string };
-  tutorName: string;
-  /** What the class is about, e.g. "Mathematics · Class 10 · CBSE" or a chapter name */
-  topic: string;
-  /** Class time (subject slot pools only; chapter pools have no fixed time) */
-  time: Date | null;
-  poolCount: number;
-  poolLimit: number;
-  /** Fee per student now, and before this student joined */
-  pricePerStudent: number;
-  previousPricePerStudent: number;
+  template: string;
+  params: Record<string, string>;
+  text: string;
 };
 
+/** A channel that delivers messages (console for now, WhatsApp later). */
 export abstract class INotificationService {
-  abstract sendBookingConfirmation(
-    phoneNumber: string,
-    bookingId: string
-  ): Promise<void>;
-
-  abstract sendPoolUpdate(update: PoolUpdate): Promise<void>;
+  abstract send(message: NotificationMessage): Promise<void>;
 }
