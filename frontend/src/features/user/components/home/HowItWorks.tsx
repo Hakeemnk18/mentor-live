@@ -13,8 +13,9 @@ const DOTS = [12.5, 37.5, 62.5, 87.5];
 
 // walk-cycle.webp: 8 frames side by side (left step, then right step)
 const WALK_FRAMES = 8;
-const STRIDE_RATIO = 1 / 6; // distance walked per frame, relative to the bear's width
-const MAX_SPEED_PX = 6;     // per animation frame, so fast scrolling never skips leg frames
+const STRIDE_RATIO = 1 / 5;  // distance walked per leg frame, relative to the bear's width
+const MAX_SPEED_PX_S = 260;  // top walking speed (px per second, same on 60 Hz and 120 Hz screens)
+const FOLLOW_S = 0.22;       // how gently the bear eases towards the scroll position (seconds)
 const CORAL = "#FF6B5E";
 const IDLE = "#DCD3EE";
 const DASHES = { background: `repeating-linear-gradient(90deg,${IDLE} 0 10px,transparent 10px 18px)` };
@@ -54,15 +55,20 @@ const HowItWorks = forwardRef<HTMLElement>(function HowItWorks(_props, sectionRe
   useEffect(() => {
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
+    let lastT = 0; // time of the previous animation frame (0 = just woken up)
+    let dt = 1 / 60;
     const desk: Walker = { cur: null, walked: 0, facingLeft: false, dir: 1 };  // 0..1 along the track
     const snake: Walker = { cur: null, walked: 0, facingLeft: false, dir: 1 }; // px along the phone path
 
     /** Moves a walker towards its target. Returns true while it is still walking. */
-    const walk = (w: Walker, target: number, unitPx: number) => {
+    const walk = (w: Walker, target: number, unitPx: number, speedPxS = MAX_SPEED_PX_S) => {
       if (w.cur === null || reduced || unitPx <= 0) { w.cur = target; return false; }
       const gapPx = (target - w.cur) * unitPx;
       if (Math.abs(gapPx) < 0.5) { w.cur = target; return false; }
-      const step = Math.max(-MAX_SPEED_PX, Math.min(MAX_SPEED_PX, gapPx * 0.12));
+      // ease towards the scroll position, never faster than walking speed (time based)
+      const max = speedPxS * dt;
+      const eased = gapPx * (1 - Math.exp(-dt / FOLLOW_S));
+      const step = Math.max(-max, Math.min(max, Math.abs(eased) < 0.5 ? gapPx : eased));
       w.dir = Math.sign(step);
       w.walked += Math.abs(step);
       w.cur += step / unitPx;
@@ -82,8 +88,10 @@ const HowItWorks = forwardRef<HTMLElement>(function HowItWorks(_props, sectionRe
       d.style.borderColor = on ? CORAL : IDLE;
     };
 
-    const tick = () => {
+    const tick = (t?: number) => {
       raf = 0;
+      dt = t && lastT ? Math.min(0.05, Math.max(0.001, (t - lastT) / 1000)) : 1 / 60;
+      lastT = t ?? 0;
       let moving = false;
       const vh = window.innerHeight;
 
@@ -92,7 +100,11 @@ const HowItWorks = forwardRef<HTMLElement>(function HowItWorks(_props, sectionRe
       const bear = bearRef.current;
       if (track && bear && innerRef.current && track.offsetParent !== null) {
         const r = innerRef.current.getBoundingClientRect();
-        const target = reduced ? 1 : clamp01((vh * 0.8 - r.top - 120) / (r.height * 0.7));
+        // walk the track over a long stretch of scrolling: from the section entering the screen
+        // until it is well past the middle, so the bear moves about as far as the page scrolls
+        const start = vh * 0.85 - 120;
+        const end = vh * 0.3 - r.height * 0.75;
+        const target = reduced ? 1 : clamp01((start - r.top) / (start - end));
         if (walk(desk, target, track.clientWidth * 0.75)) moving = true;
         desk.facingLeft = desk.dir < 0;
         const p = desk.cur ?? target;
@@ -117,14 +129,25 @@ const HowItWorks = forwardRef<HTMLElement>(function HowItWorks(_props, sectionRe
         // to refY; its side part then fills while the next walkway comes up, so they never overlap.
         const refY = vh * 0.72;
         // most of the scroll goes to the walkways, so the bear is in view most of the time
-        const R = Math.max(40, Math.min(vh * 0.4, Math.min(...down) * 0.7));
+        const R = Math.max(40, Math.min(vh * 0.45, Math.min(...down) * 0.85));
         let target = 0;
         lineY.forEach((y, i) => {
           target += clamp01((refY + R - y) / R) * across;
           if (i < n - 1) target += clamp01((refY - y) / (down[i] - R)) * down[i];
         });
         if (reduced) target = across * n + down.reduce((a, b) => a + b, 0);
-        if (walk(snake, target, 1)) moving = true;
+        // walking speed on the walkways; beside the cards the bear is out of sight, so it hurries
+        // there to catch up with the scroll and is back in step for the next walkway
+        let hidden = false;
+        if (snake.cur !== null) {
+          let pos = snake.cur;
+          for (let i = 0; i < n && pos >= 0; i++) {
+            pos -= across;
+            if (i < n - 1 && pos > 0 && pos < down[i]) { hidden = true; break; }
+            if (i < n - 1) pos -= down[i];
+          }
+        }
+        if (walk(snake, target, 1, hidden ? MAX_SPEED_PX_S * 6 : MAX_SPEED_PX_S)) moving = true;
         const cur = snake.cur ?? target;
 
         let rest = cur;
@@ -168,6 +191,7 @@ const HowItWorks = forwardRef<HTMLElement>(function HowItWorks(_props, sectionRe
       }
 
       if (moving) raf = requestAnimationFrame(tick); // keep walking until it reaches the scroll position
+      else lastT = 0;
     };
 
     const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
