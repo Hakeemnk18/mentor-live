@@ -14,12 +14,12 @@ import type { CreateBookingRequestDto } from "../dto/create.booking.dto.js";
 import { Student } from "../../student/entities/student.entity.js";
 import { validateBookingModeInvariant } from "../utils/booking.invariant.js";
 import { validateChapterSlotForBooking } from "../utils/chapter.slot.pool.invariant.js";
-import { notifyPoolJoined } from "../utils/pool.update.notifier.js";
 import type { ISubjectVariantRepository } from "../../subject-variant/repositories/subject.variant.repository.interface.js";
 import type { ChapterSlotProps } from "../../faculty/types/faculty.type.js";
 import type { FacultySlot } from "../../faculty-slot/entities/faculty.slot.entity.js";
 import type { IPhoneVerificationRepository } from "../../phone-verification/repository/phone.verification.repository.interface.js";
-import type { INotificationService } from "../../../core/ports/notification.service.interface.js";
+import type { INotifyBookingReceivedUseCase } from "../../notification/use-cases/interfaces/notify.booking.received.use-case.interface.js";
+import type { INotifyPoolJoinedUseCase } from "../../notification/use-cases/interfaces/notify.pool.joined.use-case.interface.js";
 import type { IClassRepository } from "../../class/repositories/class.repository.interface.js";
 import type { ISyllabusRepository } from "../../syllabus/repositories/syllabus.repository.interface.js";
 
@@ -47,8 +47,11 @@ export class CreateBookingUseCase implements ICreateBookingUseCase {
     @inject("IPhoneVerificationRepository")
     private readonly _phoneVerificationRepo: IPhoneVerificationRepository,
 
-    @inject("INotificationService")
-    private readonly _notificationService: INotificationService,
+    @inject("INotifyBookingReceivedUseCase")
+    private readonly _notifyBookingReceived: INotifyBookingReceivedUseCase,
+
+    @inject("INotifyPoolJoinedUseCase")
+    private readonly _notifyPoolJoined: INotifyPoolJoinedUseCase,
 
     @inject("IClassRepository")
     private readonly _classRepository: IClassRepository,
@@ -294,27 +297,23 @@ export class CreateBookingUseCase implements ICreateBookingUseCase {
       session.endSession();
     }
 
-    /* ── Notification — fire-and-forget, never blocks or fails the booking ── */
-    this._notificationService
-      .sendBookingConfirmation(student.phoneNumber, created.id!)
-      .catch((err: unknown) => {
-        console.error("[CreateBookingUseCase] Failed to send booking confirmation:", err);
-      });
+    /* ── Notifications — after the booking is saved; fire-and-forget, never block or fail the booking ── */
+    this._notifyBookingReceived
+      .execute({ bookingId: created.id! })
+      .catch((err: unknown) => console.error("[CreateBookingUseCase] Booking received notification failed:", err));
 
-    /* ── Pool update — tell the other students a new student joined (fee dropped) or the pool is full.
-     *    Fire-and-forget like above. Skipped when the student was already in this slot's pool. ── */
+    /* Pool: tell the other students a new student joined (fee dropped) or the pool is full.
+       Skipped when the student was already in this slot's pool (nothing changed). */
     if (booking.type === "pooling") {
-      if (booking.mode === "slot" && currentSlot && !currentSlot.pool.includes(student.id!)) {
-        void notifyPoolJoined(
-          { mode: "slot", slotId: currentSlot.id!, newStudentId: student.id! },
-          this._notificationService,
-        );
-      }
-      if (booking.mode === "chapter") {
-        void notifyPoolJoined(
-          { mode: "chapter", facultyId: booking.facultyId, chapterId: booking.chapterId!, newStudentId: student.id! },
-          this._notificationService,
-        );
+      const joinedNow = booking.mode === "chapter" || (!!currentSlot && !currentSlot.pool.includes(student.id!));
+      if (joinedNow) {
+        this._notifyPoolJoined
+          .execute(
+            booking.mode === "slot"
+              ? { mode: "slot", slotId: currentSlot!.id!, newStudentId: student.id! }
+              : { mode: "chapter", facultyId: booking.facultyId, chapterId: booking.chapterId!, newStudentId: student.id! },
+          )
+          .catch((err: unknown) => console.error("[CreateBookingUseCase] Pool update notification failed:", err));
       }
     }
   }

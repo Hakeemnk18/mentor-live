@@ -9,6 +9,8 @@ import type { IPhoneVerificationRepository } from "../modules/phone-verification
 import { PhoneVerificationRepository } from "../modules/phone-verification/repository/phone.verification.repository.js";
 import type { INotificationService } from "../core/ports/notification.service.interface.js";
 import { WhatsAppNotificationService } from "../infrastructure/services/notification.service.js";
+import { ConsoleNotificationService } from "../infrastructure/services/console.notification.service.js";
+import { env } from "../config/env.js";
 
 
 
@@ -28,8 +30,9 @@ container.register<IPhoneVerificationRepository>("IPhoneVerificationRepository",
     useClass: PhoneVerificationRepository
 })
 
+// Message channel: console until WhatsApp is ready (NOTIFICATION_CHANNEL=whatsapp)
 container.register<INotificationService>("INotificationService", {
-    useClass: WhatsAppNotificationService
+    useClass: env.NOTIFICATION_CHANNEL === "whatsapp" ? WhatsAppNotificationService : ConsoleNotificationService
 })
 
 // container.register<IRandomTokenService>("IRandomTokenService", {
