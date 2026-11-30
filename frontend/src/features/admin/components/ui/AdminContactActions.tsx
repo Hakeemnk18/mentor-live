@@ -21,7 +21,7 @@ export default function AdminContactActions({ phone, name, whatsappText, onReach
   const box = size === "sm" ? "w-7 h-7" : "w-9 h-9";
   const icon = size === "sm" ? "w-3.5 h-3.5" : "w-4 h-4";
   const text =
-    whatsappText ?? `Hi${name ? ` ${name.split(" ")[0]}` : ""}, this is Mentorlive regarding your class booking.`;
+    whatsappText ?? `Hi${name ? ` ${name.split(" ")[0]}` : ""}, this is Mentor Live regarding your class booking.`;
 
   const base = `${box} rounded-full inline-flex items-center justify-center border transition-colors cursor-pointer focus:outline-none focus-visible:ring-[3px] focus-visible:ring-[#6D35D9]/25`;
 

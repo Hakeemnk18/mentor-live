@@ -24,7 +24,7 @@ const UserNavbar: React.FC = () => {
     <>
       <header className="sticky top-0 z-50 w-full bg-[rgba(247,245,252,0.88)] backdrop-blur-[14px] border-b border-ml-plum/8">
         <div className="max-w-[1200px] mx-auto px-5 h-[72px] flex items-center justify-between gap-4">
-          <Link to="/" className="flex-shrink-0 hover:opacity-90 transition-opacity" aria-label="Mentorlive home">
+          <Link to="/" className="flex-shrink-0 hover:opacity-90 transition-opacity" aria-label="Mentor Live home">
             <BrandMark />
           </Link>
 

@@ -19,7 +19,7 @@ const CtaSection: React.FC = () => (
             <span className="inline-block bg-ml-coral px-[0.14em] pb-[0.06em] rounded-[0.12em] mt-[0.08em]">learning fun</span>
           </h2>
           <p className="m-0 text-lg leading-relaxed text-ml-soft max-w-[28em]">
-            Join Mentorlive and experience personalised online learning
+            Join Mentor Live and experience personalised online learning
           </p>
           <div className="flex flex-wrap gap-3 items-center">
             <Link

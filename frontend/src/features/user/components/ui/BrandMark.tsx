@@ -7,13 +7,13 @@ type BrandMarkProps = {
   className?: string;
 };
 
-/** Official Mentorlive wordmark ("mentorlive · customized online learning"). */
+/** Official Mentorlive wordmark ("mentor live · customized online learning"). */
 const BrandMark: React.FC<BrandMarkProps> = ({ tone = "light", className = "h-9 sm:h-10" }) => (
   <img
     src={tone === "dark" ? wordmarkLight : wordmark}
-    alt="Mentorlive — customized online learning"
-    width={622}
-    height={132}
+    alt="Mentor Live — customized online learning"
+    width={715}
+    height={150}
     className={`block w-auto ${className}`}
     draggable={false}
   />

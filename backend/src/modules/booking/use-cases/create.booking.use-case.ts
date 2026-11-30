@@ -14,6 +14,7 @@ import type { CreateBookingRequestDto } from "../dto/create.booking.dto.js";
 import { Student } from "../../student/entities/student.entity.js";
 import { validateBookingModeInvariant } from "../utils/booking.invariant.js";
 import { validateChapterSlotForBooking } from "../utils/chapter.slot.pool.invariant.js";
+import { notifyPoolJoined } from "../utils/pool.update.notifier.js";
 import type { ISubjectVariantRepository } from "../../subject-variant/repositories/subject.variant.repository.interface.js";
 import type { ChapterSlotProps } from "../../faculty/types/faculty.type.js";
 import type { FacultySlot } from "../../faculty-slot/entities/faculty.slot.entity.js";
@@ -299,5 +300,22 @@ export class CreateBookingUseCase implements ICreateBookingUseCase {
       .catch((err: unknown) => {
         console.error("[CreateBookingUseCase] Failed to send booking confirmation:", err);
       });
+
+    /* ── Pool update — tell the other students a new student joined (fee dropped) or the pool is full.
+     *    Fire-and-forget like above. Skipped when the student was already in this slot's pool. ── */
+    if (booking.type === "pooling") {
+      if (booking.mode === "slot" && currentSlot && !currentSlot.pool.includes(student.id!)) {
+        void notifyPoolJoined(
+          { mode: "slot", slotId: currentSlot.id!, newStudentId: student.id! },
+          this._notificationService,
+        );
+      }
+      if (booking.mode === "chapter") {
+        void notifyPoolJoined(
+          { mode: "chapter", facultyId: booking.facultyId, chapterId: booking.chapterId!, newStudentId: student.id! },
+          this._notificationService,
+        );
+      }
+    }
   }
 }

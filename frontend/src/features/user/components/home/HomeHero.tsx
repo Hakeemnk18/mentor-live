@@ -6,7 +6,7 @@ import FloatingTiles from "../ui/FloatingTiles";
 import { ArrowRight } from "../ui/Icons";
 
 const BUBBLES = [
-  "Hi! I'm the Mentorlive bear. Tap anywhere here to make it snow.",
+  "Hi! I'm the Mentor Live bear. Tap anywhere here to make it snow.",
   "Whee! Do it again!",
   "You're a natural. Ready to find a tutor?",
   "Snow day = study day. Book a class!",
@@ -87,13 +87,6 @@ const HomeHero: React.FC<HomeHeroProps> = ({ onHowItWorks }) => {
       <div className="relative max-w-[1200px] mx-auto px-5 pt-[clamp(36px,6vw,84px)] pb-[clamp(130px,14vw,180px)] flex flex-wrap items-center gap-[clamp(20px,4vw,56px)]">
         {/* Copy */}
         <div className="flex-[1_1_440px] min-w-0 flex flex-col gap-5 sm:gap-6 animate-ml-pop">
-          <div className="flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/12 border border-white/22 text-[13px] font-bold whitespace-nowrap">
-              <span className="w-2 h-2 rounded-full bg-ml-coral shadow-[0_0_0_4px_rgba(255,107,94,.25)]" />
-              Live online tuition
-            </span>
-          </div>
-
           {/* Headline — on phones a compact bear sits beside it so the mascot is visible without scrolling */}
           <div className="flex items-end justify-between gap-2">
             <h1 className="m-0 font-display font-extrabold text-[clamp(52px,8.4vw,104px)] leading-[0.92] tracking-[-0.045em]">

@@ -49,7 +49,7 @@ const ClassSizeSection: React.FC = () => {
             <span className="text-ml-coral">Bigger attention.</span>
           </h2>
           <p className="m-0 text-[17px] leading-relaxed text-ml-soft max-w-[34em]">
-            In a crowded class, one teacher is shared by everyone. At Mentorlive, it's just you, or you and up to four friends.
+            In a crowded class, one teacher is shared by everyone. At Mentor Live, it's just you, or you and up to four friends.
           </p>
         </Reveal>
 
