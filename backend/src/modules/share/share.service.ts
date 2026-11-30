@@ -96,7 +96,7 @@ export function renderPreviewPage(opts: { joinUrl: string; summary: PoolShareSum
   const { joinUrl, summary, siteUrl } = opts;
   const s = summary;
   const course = s ? [s.className, s.syllabusName].filter(Boolean).join(" · ") : "";
-  const title = s ? `Join my ${s.subjectName} pool class with ${s.facultyName}` : "Mentorlive · Live online tutoring";
+  const title = s ? `Join my ${s.subjectName} pool class with ${s.facultyName}` : "Mentor Live · Live online tutoring";
   const seatsLeft = s ? Math.max(s.poolLimit - s.poolCount, 0) : 0;
   const description = s
     ? `${[course, formatSlotTime(s.time)].filter(Boolean).join(" · ")} · Small group of up to ${s.poolLimit}${
@@ -108,7 +108,7 @@ export function renderPreviewPage(opts: { joinUrl: string; summary: PoolShareSum
   const meta = [
     `<meta name="description" content="${esc(description)}">`,
     `<meta property="og:type" content="website">`,
-    `<meta property="og:site_name" content="Mentorlive">`,
+    `<meta property="og:site_name" content="Mentor Live">`,
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(description)}">`,
     `<meta property="og:url" content="${esc(joinUrl)}">`,
@@ -137,9 +137,9 @@ export function renderPreviewPage(opts: { joinUrl: string; summary: PoolShareSum
     <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#2A1650;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;padding:24px}a{color:#FF6B5E;font-weight:800}</style>
   </head>
   <body>
-    <p>Opening Mentorlive… <a href="${esc(joinUrl)}">Tap here if nothing happens</a></p>
+    <p>Opening Mentor Live… <a href="${esc(joinUrl)}">Tap here if nothing happens</a></p>
     <script>location.replace(${JSON.stringify(joinUrl).replace(/</g, "\\u003c")});</script>
-    <noscript><a href="${esc(siteUrl)}">Mentorlive</a></noscript>
+    <noscript><a href="${esc(siteUrl)}">Mentor Live</a></noscript>
   </body>
 </html>`;
 }

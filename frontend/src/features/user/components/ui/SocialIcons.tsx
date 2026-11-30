@@ -15,7 +15,7 @@ export function SocialIconLinks({ className = "" }: { className?: string }) {
                 href={s.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Mentorlive on ${s.name}`}
+                aria-label={`Mentor Live on ${s.name}`}
                 title={`${s.name} · ${s.handle}`}
                 className={`${box} bg-white/10 text-white hover:bg-white hover:text-ml-deep hover:-translate-y-0.5`}
               >

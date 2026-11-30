@@ -18,7 +18,7 @@ const SocialSection: React.FC = () => (
         <Reveal stagger className="flex flex-col gap-3 max-w-[560px]">
           <span className="text-[13px] font-extrabold tracking-[0.16em] text-ml-rust">STAY CONNECTED</span>
           <h2 className="m-0 font-display font-extrabold text-[clamp(30px,4vw,46px)] leading-[1.05] tracking-[-0.035em] text-ml-deep">
-            Follow Mentorlive
+            Follow Mentor Live
           </h2>
           <p className="m-0 text-base leading-relaxed text-ml-muted">
             Study tips, class updates and fun moments from our tutors and students.
@@ -53,7 +53,7 @@ const SocialSection: React.FC = () => (
               href={s.url!}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`Follow Mentorlive on ${s.name} (${s.handle})`}
+              aria-label={`Follow Mentor Live on ${s.name} (${s.handle})`}
               className={`${base} border-ml-line bg-white transition-[border-color,transform,box-shadow] duration-300 hover:border-ml-violet hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-18px_rgba(42,22,80,.45)] hover:text-inherit`}
             >
               {body}

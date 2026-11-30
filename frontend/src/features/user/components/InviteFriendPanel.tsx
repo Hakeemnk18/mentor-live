@@ -19,7 +19,7 @@ const InviteFriendPanel: React.FC<Props> = ({ slotId, summary, facultyName, onDo
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const what = [summary && `${summary}`, facultyName && `with ${facultyName}`].filter(Boolean).join(" ");
-  const message = `I just joined a pool class on Mentorlive${what ? `: ${what}` : ""}. Join me, every new student lowers the fee for all of us 🙌`;
+  const message = `I just joined a pool class on Mentor Live${what ? `: ${what}` : ""}. Join me, every new student lowers the fee for all of us 🙌`;
   const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   const copy = async () => {
@@ -43,7 +43,7 @@ const InviteFriendPanel: React.FC<Props> = ({ slotId, summary, facultyName, onDo
 
   const nativeShare = async () => {
     try {
-      await navigator.share({ title: "Join my pool class on Mentorlive", text: message, url: link });
+      await navigator.share({ title: "Join my pool class on Mentor Live", text: message, url: link });
     } catch {
       /* closed the share sheet — nothing to do */
     }

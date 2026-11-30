@@ -80,7 +80,7 @@ const LoginPage = ({ role }: LoginPageProps) => {
       <div className="flex flex-col items-center mb-6">
         <BrandMark className="h-10" />
         <h1 className="mt-5 text-xl font-semibold text-[#2A1650]">
-          Sign in to Mentorlive
+          Sign in to Mentor Live
         </h1>
         <p className="text-sm text-gray-500 mt-1">
           {role === "admin" ? "Admin Panel Access" : "Continue learning"}
@@ -170,7 +170,7 @@ const LoginPage = ({ role }: LoginPageProps) => {
           </div>
 
           <p className="text-xs text-center mt-5 text-gray-600">
-            New to Mentorlive?{" "}
+            New to Mentor Live?{" "}
             <RouterLink
               to="/signup"
               state={{ from }}

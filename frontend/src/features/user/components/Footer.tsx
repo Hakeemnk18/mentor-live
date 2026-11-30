@@ -71,7 +71,7 @@ const Footer: React.FC = () => {
       <div className="relative max-w-[1200px] mx-auto px-5 pt-20 pb-[clamp(170px,19vw,260px)] flex flex-col gap-10">
         <div className="flex flex-wrap gap-9 justify-between">
           <div className="flex-[1_1_280px] flex flex-col gap-4 max-w-[360px]">
-            <Link to="/" className="self-start hover:opacity-90 transition-opacity" aria-label="Mentorlive home">
+            <Link to="/" className="self-start hover:opacity-90 transition-opacity" aria-label="Mentor Live home">
               <BrandMark tone="dark" className="h-11" />
             </Link>
             <p className="m-0 text-[15px] leading-relaxed text-[#C9BFDD]">
@@ -112,7 +112,7 @@ const Footer: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap gap-3 justify-between pt-[22px] border-t border-white/12 text-[13px] text-[#A99DC4]">
-          <span>© {new Date().getFullYear()} Mentorlive. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Mentor Live. All rights reserved.</span>
           <div className="flex gap-5">
             <Link to="/privacy-policy" className="text-[#A99DC4] hover:text-white transition-colors">Privacy Policy</Link>
             <Link to="/terms-of-service" className="text-[#A99DC4] hover:text-white transition-colors">Terms of Service</Link>
