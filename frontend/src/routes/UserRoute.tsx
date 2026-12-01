@@ -7,6 +7,8 @@ import FacultyDetailsPage from "../features/user/pages/FacultyDetailsPage";
 import BlogsPage from "../features/user/pages/BlogsPage";
 import BlogDetailsPage from "../features/user/pages/BlogDetailsPage";
 import JoinPoolPage from "../features/user/pages/JoinPoolPage";
+import PrivacyPolicyPage from "../features/user/pages/PrivacyPolicyPage";
+import TermsOfServicePage from "../features/user/pages/TermsOfServicePage";
 
 const userRoutes = [
   {
@@ -45,6 +47,14 @@ const userRoutes = [
     // "invite a friend" links for pool classes
     path: "/join/:slotId",
     element: <JoinPoolPage />,
+  },
+  {
+    path: "/privacy-policy",
+    element: <PrivacyPolicyPage />,
+  },
+  {
+    path: "/terms-of-service",
+    element: <TermsOfServicePage />,
   },
 ];
 
