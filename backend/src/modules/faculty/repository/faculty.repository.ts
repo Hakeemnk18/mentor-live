@@ -22,6 +22,8 @@ import type {
 } from "../types/faculty.type.js";
 import type { AddChapterSlotRequestDto } from "../dtos/add.chapter.dto.js";
 import type { RemoveUserFromPoolDto } from "../../booking/dto/remove.student.from.pooling.dto.js";
+import { dayOrder } from "../../../core/shared/type/weekday.type.js";
+import { toMinutes } from "../../../core/utils/validate.time.slot.js";
 
 const { ObjectId } = Types;
 
@@ -217,8 +219,13 @@ export class FacultyRepository implements IFacultyRepository {
       facultyId: new Types.ObjectId(id),
     })
       .populate({ path: "pool", select: "_id" })
-      .sort({ variantId: 1, time: 1 })
       .lean();
+    slotDocs.sort(
+      (a: any, b: any) =>
+        String(a.variantId).localeCompare(String(b.variantId)) ||
+        dayOrder(a.day) - dayOrder(b.day) ||
+        toMinutes(a.time) - toMinutes(b.time),
+    );
 
     return {
       id: doc._id.toString(),
@@ -484,14 +491,17 @@ export class FacultyRepository implements IFacultyRepository {
         _id: new ObjectId(facultyId),
         isDeleted: false,
       }).lean(),
-      FacultySlotModel.findOne({
+      /* earliest available slot of the week (Mon → Sun, then by time) */
+      FacultySlotModel.find({
         facultyId: new ObjectId(facultyId),
         variantId: new ObjectId(variantId),
         isAvailable: true,
       })
-        .sort({ time: 1 })
         .populate({ path: "pool", select: "_id" })
-        .lean() as any,
+        .lean()
+        .then((docs: any[]) =>
+          docs.sort((a, b) => dayOrder(a.day) - dayOrder(b.day) || toMinutes(a.time) - toMinutes(b.time))[0] ?? null,
+        ) as any,
     ]);
 
     if (!faculty || !slot) return null;

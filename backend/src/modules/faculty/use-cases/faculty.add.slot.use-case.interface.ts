@@ -7,7 +7,7 @@ import { CustomError } from "../../../core/errors/custom.error.js";
 import { ResponseMessages } from "../../../core/constants/response.message.js";
 import { HttpStatusCode } from "../../../core/constants/http.status.codes.js";
 import {
-  toMinutes,
+  sortByDayAndTime,
   validateOnCreate,
   validateAgainstExisting,
 } from "../../../core/utils/validate.time.slot.js";
@@ -41,7 +41,7 @@ export class FacultyAddSlotUseCase implements IFacultyAddSlotUseCase {
       );
     }
 
-    /* ── Validate 1-hr gap + end-before-midnight ── */
+    /* ── Validate 1-hr gap on the same day + end-before-midnight ── */
     if (!validateOnCreate(dto.slots)) {
       throw new CustomError(
         ResponseMessages.SLOT_TIME_NOT_VALID,
@@ -49,30 +49,27 @@ export class FacultyAddSlotUseCase implements IFacultyAddSlotUseCase {
       );
     }
 
-    /* ── Validate 1-hr gap against this variant's active slots ── */
+    /* ── Validate 1-hr gap against this variant's active slots on the same day ── */
     const existingSlots = await this._facultySlotRepository.findByFacultyAndVariant(
       facultyId,
       dto.variantId,
     );
-    const activeSlotTimes = existingSlots
+    const activeSlots = existingSlots
       .filter((s) => s.isAvailable)
-      .map((s) => s.time);
-    if (!validateAgainstExisting(dto.slots, activeSlotTimes)) {
+      .map((s) => ({ day: s.day, time: s.time }));
+    if (!validateAgainstExisting(dto.slots, activeSlots)) {
       throw new CustomError(
         ResponseMessages.SLOT_TIME_NOT_VALID,
         HttpStatusCode.BAD_REQUEST,
       );
     }
 
-    /* ── Sort and persist ── */
-    const sortedSlots = [...dto.slots].sort(
-      (a, b) => toMinutes(a.time) - toMinutes(b.time),
-    );
-
+    /* ── Sort and persist (one slot per day × time) ── */
     await this._facultySlotRepository.createMany(
-      sortedSlots.map((s) => ({
+      sortByDayAndTime(dto.slots).map((s) => ({
         facultyId,
         variantId: dto.variantId,
+        day: s.day,
         time: new Date(s.time),
       })),
     );

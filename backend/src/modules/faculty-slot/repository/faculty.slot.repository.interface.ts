@@ -5,6 +5,7 @@ import type {
   FacultySlotAdminView,
   FacultySlotCreationProps,
 } from "../types/faculty.slot.type.js";
+import type { Weekday } from "../../../core/shared/type/weekday.type.js";
 
 export interface IFacultySlotRepository {
   /** Bulk-create slots (used during faculty creation and addSlots) */
@@ -36,21 +37,23 @@ export interface IFacultySlotRepository {
 
   /**
    * Cross-disable: set isAvailable=false on every slot that shares
-   * (facultyId, time) but is NOT slotId.
+   * (facultyId, day, time) but is NOT slotId. Other days are never touched.
    * Returns the IDs of the slots that were disabled.
    */
   crossDisable(
     facultyId: string,
+    day: Weekday,
     time: Date,
     excludeSlotId: string,
   ): Promise<string[]>;
 
   /**
    * Cross-re-enable: set isAvailable=true on every slot that shares
-   * (facultyId, time) but is NOT slotId.
+   * (facultyId, day, time) but is NOT slotId. Other days are never touched.
    */
   crossEnable(
     facultyId: string,
+    day: Weekday,
     time: Date,
     excludeSlotId: string,
   ): Promise<void>;
@@ -67,15 +70,15 @@ export interface IFacultySlotRepository {
 
   /**
    * Consume: set isAvailable=false and clear pool (used when session confirmed).
-   * Also returns the time so callers can trigger cross-disable.
+   * Also returns the day + time so callers can trigger cross-disable.
    */
-  consumeSlot(slotId: string, session: ClientSession): Promise<{ time: Date; facultyId: string }>;
+  consumeSlot(slotId: string, session: ClientSession): Promise<{ day: Weekday; time: Date; facultyId: string }>;
 
   /**
    * Re-open a consumed slot: set isAvailable=true, pool stays empty.
    * Used when a confirmed booking is later cancelled/expired.
    */
-  reOpenSlot(slotId: string, session?: ClientSession): Promise<{ time: Date; facultyId: string }>;
+  reOpenSlot(slotId: string, session?: ClientSession): Promise<{ day: Weekday; time: Date; facultyId: string }>;
 
   /**
    * Returns true if any slot for the given faculty+variants currently has
@@ -89,10 +92,4 @@ export interface IFacultySlotRepository {
    * Called when subject variants are removed from a faculty's offerings.
    */
   deleteByFacultyAndVariants(facultyId: string, variantIds: string[]): Promise<void>;
-
-  /**
-   * Return every distinct slot time that exists for the given faculty,
-   * across all variants. Used to seed slots for a newly added variant.
-   */
-  findDistinctTimesByFaculty(facultyId: string): Promise<Date[]>;
 }

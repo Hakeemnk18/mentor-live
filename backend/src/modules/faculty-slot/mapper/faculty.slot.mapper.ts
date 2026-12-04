@@ -9,6 +9,7 @@ export class FacultySlotMapper {
       id: doc._id?.toString() ?? null,
       facultyId: doc.facultyId?.toString(),
       variantId: doc.variantId?.toString(),
+      day: doc.day,
       time: doc.time,
       isAvailable: doc.isAvailable,
       pool: (doc.pool ?? []).map((u: any) => u.toString()),
@@ -21,6 +22,7 @@ export class FacultySlotMapper {
     return {
       facultyId: entity.facultyId,
       variantId: entity.variantId,
+      day: entity.day,
       time: entity.time,
       isAvailable: entity.isAvailable,
       pool: entity.pool,
@@ -33,6 +35,7 @@ export class FacultySlotMapper {
     return {
       id: doc._id?.toString(),
       variantId: doc.variantId?.toString(),
+      day: doc.day,
       time: new Date(doc.time).toISOString().slice(11, 16),
       isAvailable: doc.isAvailable,
       pool: (doc.pool ?? []).map((u: any) => ({ id: u._id?.toString() ?? u.toString() })),

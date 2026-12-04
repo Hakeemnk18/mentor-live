@@ -5,6 +5,7 @@ import { SubjectVariantModel } from "../subject-variant/infrastructure/subject.v
 import { SubjectModel } from "../subject/infrastructure/subject.schema.js";
 import { ClassModel } from "../class/infrastructure/class.schema.js";
 import { SyllabusModel } from "../syllabus/infrastructure/syllabus.schema.js";
+import { WEEKDAY_LABEL, type Weekday } from "../../core/shared/type/weekday.type.js";
 
 /**
  * Public summary of a pool slot, used by "invite a friend" links.
@@ -21,6 +22,8 @@ export type PoolShareSummary = {
   className: string;
   syllabusId: string;
   syllabusName: string;
+  /** day of the week ("mon" … "sun") */
+  day: Weekday;
   time: string;
   poolCount: number;
   poolLimit: number;
@@ -31,7 +34,7 @@ export type PoolShareSummary = {
 export async function getPoolShareSummary(slotId: string): Promise<PoolShareSummary | null> {
   if (!Types.ObjectId.isValid(slotId)) return null;
 
-  const slot = await FacultySlotModel.findById(slotId).select("facultyId variantId time isAvailable pool poolLimit").lean();
+  const slot = await FacultySlotModel.findById(slotId).select("facultyId variantId day time isAvailable pool poolLimit").lean();
   if (!slot) return null;
 
   const [faculty, variant] = await Promise.all([
@@ -60,6 +63,7 @@ export async function getPoolShareSummary(slotId: string): Promise<PoolShareSumm
     className: cls?.name ?? "",
     syllabusId: String(variant.syllabus),
     syllabusName: syllabus?.name ?? "",
+    day: slot.day,
     time: new Date(slot.time).toISOString(),
     poolCount,
     poolLimit,
@@ -99,7 +103,7 @@ export function renderPreviewPage(opts: { joinUrl: string; summary: PoolShareSum
   const title = s ? `Join my ${s.subjectName} pool class with ${s.facultyName}` : "Mentor Live · Live online tutoring";
   const seatsLeft = s ? Math.max(s.poolLimit - s.poolCount, 0) : 0;
   const description = s
-    ? `${[course, formatSlotTime(s.time)].filter(Boolean).join(" · ")} · Small group of up to ${s.poolLimit}${
+    ? `${[course, `${WEEKDAY_LABEL[s.day] ?? ""} ${formatSlotTime(s.time)}`.trim()].filter(Boolean).join(" · ")} · Small group of up to ${s.poolLimit}${
         s.isAvailable && !s.isFull ? ` · ${seatsLeft} seat${seatsLeft === 1 ? "" : "s"} left` : ""
       }. Every new student lowers the fee.`
     : "Book live classes with verified faculty, one-on-one or in small groups.";

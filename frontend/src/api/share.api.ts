@@ -12,6 +12,8 @@ export type PoolShareSummary = {
   className: string;
   syllabusId: string;
   syllabusName: string;
+  /** day of the week ("mon" … "sun") */
+  day: string;
   time: string;
   poolCount: number;
   poolLimit: number;

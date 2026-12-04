@@ -58,15 +58,15 @@ export class CancelConfirmedBookingUseCase
 
       /*
        * 2. Re-open the slot (isAvailable → true).
-       *    reOpenSlot returns the slot's time + facultyId so we can cross-enable.
+       *    reOpenSlot returns the slot's day + time + facultyId so we can cross-enable.
        */
-      const { time, facultyId } = await this._slotRepo.reOpenSlot(slotId, session);
+      const { day, time, facultyId } = await this._slotRepo.reOpenSlot(slotId, session);
 
       /*
-       * 3. Cross-re-enable: open all sibling slots at the same time
+       * 3. Cross-re-enable: open all sibling slots on the same day at the same time
        *    (the ones that were cross-disabled when this booking was confirmed).
        */
-      await this._slotRepo.crossEnable(facultyId, time, slotId);
+      await this._slotRepo.crossEnable(facultyId, day, time, slotId);
 
       await session.commitTransaction();
     } catch (error) {

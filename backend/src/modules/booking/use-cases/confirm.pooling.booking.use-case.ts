@@ -71,11 +71,12 @@ export class ConfirmPoolingBookingUseCase
       }
 
       /* 2. Consume the slot (isAvailable → false, pool → []) */
-      const { time } = await this._slotRepo.consumeSlot(slotId, session);
+      const { day, time } = await this._slotRepo.consumeSlot(slotId, session);
 
-      /* 3. Cross-disable: close every other variant's slot at the same time */
+      /* 3. Cross-disable: close every other variant's slot on the same day at the same time */
       const crossDisabledIds = await this._slotRepo.crossDisable(
         facultyId,
+        day,
         time,
         slotId,
       );

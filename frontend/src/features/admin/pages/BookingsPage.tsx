@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AdminTable } from "../components/AdminTable";
-import { formatTimeAMPM } from "../../../shared/utils/time.utils";
+import { formatSlotDayTime } from "../../../shared/utils/day.utils";
 import { AdminPageActions } from "../components/AdminPageActions";
 
 import AdminPageContainer from "../../../shared/components/AdminPageContainer";
@@ -81,7 +81,7 @@ const oneOnOneColumns: Column<OneOnOneBooking>[] = [
   {
     key: "time",
     label: "Time",
-    render: (b) => formatTimeAMPM(b.slot?.time) ?? "—",
+    render: (b) => (b.slot ? formatSlotDayTime(b.slot.day, b.slot.time) : "—"),
   },
   { key: "class", label: "Class", render: (b) => b.class.name },
   { key: "syllabus", label: "Syllabus", render: (b) => b.syllabus.name },
@@ -117,7 +117,7 @@ const poolColumns: Column<PoolBooking>[] = [
   {
     key: "time",
     label: "Time",
-    render: (b) => formatTimeAMPM(b.slot?.time) ?? "—",
+    render: (b) => (b.slot ? formatSlotDayTime(b.slot.day, b.slot.time) : "—"),
   },
   { key: "class", label: "Class", render: (b) => b.class.name },
   { key: "syllabus", label: "Syllabus", render: (b) => b.syllabus.name },
@@ -170,7 +170,7 @@ const allBookingColumns: Column<AllBooking>[] = [
   {
     key: "time",
     label: "Time",
-    render: (b) => formatTimeAMPM(b.slot?.time) ?? "—",
+    render: (b) => (b.slot ? formatSlotDayTime(b.slot.day, b.slot.time) : "—"),
   },
   { key: "class", label: "Class", render: (b) => b.class.name },
   { key: "syllabus", label: "Syllabus", render: (b) => b.syllabus.name },

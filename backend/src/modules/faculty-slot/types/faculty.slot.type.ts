@@ -1,9 +1,11 @@
 import type { ClientSession } from "mongoose";
+import type { Weekday } from "../../../core/shared/type/weekday.type.js";
 
 export interface FacultySlotProps {
   id: string | null;
   facultyId: string;
   variantId: string;
+  day: Weekday;
   time: Date;
   isAvailable: boolean;
   pool: string[];
@@ -14,6 +16,7 @@ export interface FacultySlotProps {
 export interface FacultySlotCreationProps {
   facultyId: string;
   variantId: string;
+  day: Weekday;
   time: Date;
   poolLimit?: number;
 }
@@ -22,6 +25,7 @@ export interface FacultySlotCreationProps {
 export interface FacultySlotAdminView {
   id: string;
   variantId: string;
+  day: Weekday;
   time: string;          // HH:mm
   isAvailable: boolean;
   pool: { id: string }[];
@@ -31,6 +35,7 @@ export interface FacultySlotAdminView {
 /** Student-facing slot picker — includes live pool info */
 export interface AvailableSlotView {
   id: string;
+  day: Weekday;
   time: Date;
   variantId: string;
   poolCount: number;

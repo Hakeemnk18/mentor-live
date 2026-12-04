@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { formatTimeAMPM } from "../../../shared/utils/time.utils";
+import { formatSlotDayTime } from "../../../shared/utils/day.utils";
 import {
   confirmChapterBooking,
   confirmSlotBooking,
@@ -63,14 +63,11 @@ export default function OneOnOneBookingModal({ booking, onClose, onConfirmed, re
     // no variantId → returns all available slots across all variants
     getFacultyAvailableSlots(booking.faculty.id)
       .then((raw) => {
-        // Group slots by displayed time so identical times across
-        // different subject variants render as a single option.
+        // Group slots by day + time ("Fri · 5:00 PM") so the same day and time across
+        // different subject variants render as a single option. Other days stay separate.
         const groups = new Map<string, string[]>();
         raw.forEach((s) => {
-          const d = new Date(s.time);
-          const time = !isNaN(d.getTime())
-            ? d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "UTC" })
-            : String(s.time);
+          const time = formatSlotDayTime(s.day, s.time);
           const ids = groups.get(time);
           if (ids) ids.push(s.id);
           else groups.set(time, [s.id]);
@@ -197,7 +194,7 @@ export default function OneOnOneBookingModal({ booking, onClose, onConfirmed, re
             <Detail label="Syllabus" value={booking.syllabus.name} />
             <Detail label="Mode" value={<span className="capitalize">{booking.mode}</span>} />
             {booking.chapter && <Detail label="Chapter" value={booking.chapter.name} />}
-            {booking.slot && <Detail label="Slot" value={formatTimeAMPM(booking.slot.time)} />}
+            {booking.slot && <Detail label="Slot" value={formatSlotDayTime(booking.slot.day, booking.slot.time)} />}
             <Detail label="Booked On" value={fmtDate(booking.createdAt)} />
           </div>
 

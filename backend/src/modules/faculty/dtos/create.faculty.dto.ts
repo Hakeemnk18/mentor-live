@@ -1,5 +1,12 @@
 import { z } from "zod";
 import { ObjectIdSchema } from "../../../core/utils/object.id.validation.js";
+import { WEEKDAYS } from "../../../core/shared/type/weekday.type.js";
+
+/** One class slot: a day of the week + a time of day */
+const DayTimeSchema = z.object({ day: z.enum(WEEKDAYS), time: z.coerce.date() });
+
+/** Same day + same time = duplicate (one slot per day per time) */
+const slotKey = (s: { day: string; time: Date }) => `${s.day}@${s.time.getTime()}`;
 
 const SubjectOfferingSchema = z.object({
   variantId: ObjectIdSchema,
@@ -9,7 +16,7 @@ const SubjectOfferingSchema = z.object({
 const SubjectSlotSchema = z.object({
   variantId: ObjectIdSchema,
   times: z
-    .array(z.object({ time: z.coerce.date() }))
+    .array(DayTimeSchema)
     .min(1, "At least one time slot is required per subject"),
 });
 
@@ -75,30 +82,19 @@ export const CreateFacultySchema = z
       }
     });
 
-    /* ── No duplicate (variantId, time) pairs across subjectSlots ── */
-    const slotKey = new Set<string>();
+    /* ── No duplicate (variantId, day, time) across subjectSlots ── */
+    const seen = new Set<string>();
     data.subjectSlots.forEach((group, gi) => {
-      const timeSet = new Set<number>();
       group.times.forEach((slot, ti) => {
-        const ms = slot.time.getTime();
-        if (timeSet.has(ms)) {
+        const key = `${group.variantId}::${slotKey(slot)}`;
+        if (seen.has(key)) {
           ctx.addIssue({
             path: ["subjectSlots", gi, "times", ti, "time"],
-            message: "Duplicate time within the same subject variant",
+            message: "Duplicate day and time for the same subject",
             code: z.ZodIssueCode.custom,
           });
         }
-        timeSet.add(ms);
-
-        const key = `${group.variantId}::${ms}`;
-        if (slotKey.has(key)) {
-          ctx.addIssue({
-            path: ["subjectSlots", gi, "times", ti, "time"],
-            message: "Duplicate (variantId, time) pair",
-            code: z.ZodIssueCode.custom,
-          });
-        }
-        slotKey.add(key);
+        seen.add(key);
       });
     });
 

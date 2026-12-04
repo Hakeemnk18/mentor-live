@@ -12,15 +12,11 @@ import ConfirmModal from "./ConfirmModal";
 import { AdminBadge, AdminButton, AdminContactActions, AdminModal } from "./ui";
 
 import type { PoolBooking, PoolStudent, PoolStudentsResponse } from "../../../shared/types/booking.types";
+import { formatSlotDayTime } from "../../../shared/utils/day.utils";
 /* ───── helpers ─────────────────────────────────────────── */
-const fmtTime = (iso: string) => {
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return iso;
-  return d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "UTC" });
-};
 
-/** A group of FacultySlot ids that share the same displayed time
- *  (e.g. two subject variants both have a 4:00 PM slot). */
+/** A group of FacultySlot ids that share the same day + time
+ *  (e.g. two subject variants both have a Fri 4:00 PM slot). */
 interface GroupedSlot {
   time: string;
   ids: string[];
@@ -88,11 +84,11 @@ export default function PoolBookingModal({ booking, onClose, onConfirmed, readOn
       setLoadingSlots(true);
       getFacultyAvailableSlots(booking.faculty.id)
         .then((raw) => {
-          // Group slots by displayed time so identical times across
-          // different subject variants render as a single option.
+          // Group slots by day + time ("Fri · 5:00 PM") so the same day and time across
+          // different subject variants render as a single option. Other days stay separate.
           const groups = new Map<string, string[]>();
           raw.forEach((s) => {
-            const time = fmtTime(s.time);
+            const time = formatSlotDayTime(s.day, s.time);
             const ids = groups.get(time);
             if (ids) ids.push(s.id);
             else groups.set(time, [s.id]);
@@ -221,7 +217,7 @@ export default function PoolBookingModal({ booking, onClose, onConfirmed, readOn
             <Detail label="Syllabus" value={booking.syllabus.name} />
             <Detail label="Mode" value={<span className="capitalize">{booking.mode}</span>} />
             {booking.chapter && <Detail label="Chapter" value={booking.chapter.name} />}
-            {booking.slot && <Detail label="Slot" value={fmtTime(booking.slot.time)} />}
+            {booking.slot && <Detail label="Slot" value={formatSlotDayTime(booking.slot.day, booking.slot.time)} />}
             <Detail label="Total Students" value={<span className="tabular-nums">{booking.totalStudents}</span>} />
             <Detail label="Booked On" value={fmtDate(booking.createdAt)} />
             <Detail

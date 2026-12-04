@@ -1,5 +1,12 @@
 import { z } from "zod";
 import { ObjectIdSchema } from "../../../core/utils/object.id.validation.js";
+import { WEEKDAYS } from "../../../core/shared/type/weekday.type.js";
+
+/** One class slot: a day of the week + a time of day */
+const DayTimeSchema = z.object({ day: z.enum(WEEKDAYS), time: z.coerce.date() });
+
+/** Same day + same time = duplicate (one slot per day per time) */
+const slotKey = (s: { day: string; time: Date }) => `${s.day}@${s.time.getTime()}`;
 
 const SubjectOfferingSchema = z.object({
   variantId: ObjectIdSchema,
@@ -10,7 +17,7 @@ const SubjectOfferingSchema = z.object({
 const SubjectSlotSchema = z.object({
   variantId: ObjectIdSchema,
   times: z
-    .array(z.object({ time: z.coerce.date() }))
+    .array(DayTimeSchema)
     .min(1, "At least one time slot is required per subject"),
 });
 
@@ -75,17 +82,17 @@ export const EditFacultySchema = z
       }
       slotVariantSet.add(group.variantId);
 
-      const timeSet = new Set<number>();
+      const seen = new Set<string>();
       group.times.forEach((slot, ti) => {
-        const ms = slot.time.getTime();
-        if (timeSet.has(ms)) {
+        const key = slotKey(slot);
+        if (seen.has(key)) {
           ctx.addIssue({
             path: ["subjectSlots", gi, "times", ti, "time"],
-            message: "Duplicate time within the same subject variant",
+            message: "Duplicate day and time for the same subject",
             code: z.ZodIssueCode.custom,
           });
         }
-        timeSet.add(ms);
+        seen.add(key);
       });
     });
   });
