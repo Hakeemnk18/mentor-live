@@ -11,7 +11,7 @@ import type { ICreateFacultyUseCase } from "./interfaces/create.faculty.use-case
 import type { ISubjectVariantRepository } from "../../subject-variant/repositories/subject.variant.repository.interface.js";
 import type { IChapterRepository } from "../../chapter/repositories/chapter.repository.interface.js";
 import type { IFacultySlotRepository } from "../../faculty-slot/repository/faculty.slot.repository.interface.js";
-import { toMinutes, validateOnCreate } from "../../../core/utils/validate.time.slot.js";
+import { sortByDayAndTime, validateOnCreate } from "../../../core/utils/validate.time.slot.js";
 
 @injectable()
 export class CreateFacultyUseCase implements ICreateFacultyUseCase {
@@ -68,7 +68,7 @@ export class CreateFacultyUseCase implements ICreateFacultyUseCase {
       }
     }
 
-    /* ── Validate time slots per variant (1-hr gap, end before midnight) ── */
+    /* ── Validate time slots per variant (1-hr gap on the same day, end before midnight) ── */
     for (const group of dto.subjectSlots) {
       if (!validateOnCreate(group.times)) {
         throw new CustomError(
@@ -121,17 +121,15 @@ export class CreateFacultyUseCase implements ICreateFacultyUseCase {
       );
     }
 
-    /* ── Create FacultySlot documents (one per variant × time) ── */
-    const slotsToCreate = dto.subjectSlots.flatMap((group) => {
-      const sorted = [...group.times].sort(
-        (a, b) => toMinutes(a.time) - toMinutes(b.time),
-      );
-      return sorted.map((s) => ({
+    /* ── Create FacultySlot documents (one per variant × day × time) ── */
+    const slotsToCreate = dto.subjectSlots.flatMap((group) =>
+      sortByDayAndTime(group.times).map((s) => ({
         facultyId: faculty.id!,
         variantId: group.variantId,
+        day: s.day,
         time: new Date(s.time),
-      }));
-    });
+      })),
+    );
 
     await this._facultySlotRepository.createMany(slotsToCreate);
   }

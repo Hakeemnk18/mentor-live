@@ -2,6 +2,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { formatTimeAMPM, toMinutesSinceMidnight } from "../../../shared/utils/time.utils";
+import { DAY_LONG, DAY_SHORT, WEEKDAYS, dayOrder, formatSlotDayTime, type Weekday } from "../../../shared/utils/day.utils";
 import AdminPageContainer from "../../../shared/components/AdminPageContainer";
 import TimeInput from "../../../shared/components/TimeInput";
 import {
@@ -76,6 +77,8 @@ export default function FacultyDetailPage() {
   const [newTimeKey, setNewTimeKey] = useState(0);
   const [slotWorking, setSlotWorking] = useState(false);
   const [slotError, setSlotError] = useState("");
+  /** Days the new time is added on (one slot per day) */
+  const [newDays, setNewDays] = useState<Weekday[]>([]);
 
   // Currently selected subject variant for the Time Slots section
   const [selectedSlotVariantId, setSelectedSlotVariantId] = useState("");
@@ -135,28 +138,38 @@ export default function FacultyDetailPage() {
 
   const handleAddTimeSlot = async () => {
     if (!newTime || !selectedSlotVariantId || !id || !faculty) return;
+    if (newDays.length === 0) {
+      setSlotError("Pick at least one day");
+      return;
+    }
 
-    // 1-hr gap check against this variant's active slots
+    // 1-hr gap check against this variant's active slots on the same day
     const newMins = toMinutesSinceMidnight(newTime);
     const overlap = faculty.slots.find(
       (s) =>
         s.variantId === selectedSlotVariantId &&
-        s.isAvailable &&
+        newDays.includes(s.day as Weekday) &&
+        (s.isAvailable || toMinutesSinceMidnight(s.time) === newMins) &&
         newMins !== null &&
         Math.abs((toMinutesSinceMidnight(s.time) ?? Infinity) - newMins) < 60
     );
     if (overlap) {
-      setSlotError(`Overlaps with ${formatTimeAMPM(overlap.time)} — slots must be at least 1 hr apart`);
+      setSlotError(
+        toMinutesSinceMidnight(overlap.time) === newMins
+          ? `${formatSlotDayTime(overlap.day, overlap.time)} already exists`
+          : `Overlaps with ${formatSlotDayTime(overlap.day, overlap.time)} — slots on the same day must be at least 1 hr apart`
+      );
       return;
     }
     setSlotError("");
 
     try {
       setSlotWorking(true);
-      await addFacultySlotIST(id, { time: newTime, variantId: selectedSlotVariantId });
-      toast.success("Time slot added");
+      await addFacultySlotIST(id, { time: newTime, days: newDays, variantId: selectedSlotVariantId });
+      toast.success(newDays.length === 1 ? "Slot added" : `${newDays.length} slots added`);
       setNewTime("");
       setNewTimeKey((k) => k + 1);
+      setNewDays([]);
       await fetchFaculty();
     } catch (err) {
       handleApiError(err);
@@ -168,19 +181,20 @@ export default function FacultyDetailPage() {
   const handleToggleSlot = async (slot: TimeSlot) => {
     if (!id || !faculty) return;
 
-    // Unblocking: ensure a 1-hr gap from every other active slot for this variant
+    // Unblocking: ensure a 1-hr gap from every other active slot of this variant on the same day
     if (!slot.isAvailable) {
       const mins = toMinutesSinceMidnight(slot.time);
       const conflict = faculty.slots.find(
         (s) =>
           s.id !== slot.id &&
           s.variantId === slot.variantId &&
+          s.day === slot.day &&
           s.isAvailable &&
           mins !== null &&
           Math.abs((toMinutesSinceMidnight(s.time) ?? Infinity) - mins) < 60
       );
       if (conflict) {
-        toast.error(`Cannot unblock — overlaps with active slot ${formatTimeAMPM(conflict.time)}`);
+        toast.error(`Cannot unblock — overlaps with active slot ${formatSlotDayTime(conflict.day, conflict.time)}`);
         return;
       }
     }
@@ -527,8 +541,47 @@ export default function FacultyDetailPage() {
                 })}
               </div>
 
-              {/* Add slot row — adds to the selected variant */}
+              {/* Add slot row — adds one slot per picked day to the selected variant */}
               <div className="mb-5">
+                <div className="flex flex-col gap-1 mb-3">
+                  <span className="text-xs font-medium text-gray-500">Days</span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {WEEKDAYS.map((d) => {
+                      const on = newDays.includes(d);
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          aria-pressed={on}
+                          title={DAY_LONG[d]}
+                          onClick={() => {
+                            setNewDays((prev) =>
+                              (on ? prev.filter((x) => x !== d) : [...prev, d]).sort((a, b) => dayOrder(a) - dayOrder(b))
+                            );
+                            setSlotError("");
+                          }}
+                          className={`w-11 h-8 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                            on
+                              ? "bg-[#6D35D9] text-white border-[#6D35D9]"
+                              : "bg-white text-[#655B7E] border-[#E4DDF2] hover:border-[#CBB9F0]"
+                          }`}
+                        >
+                          {DAY_SHORT[d]}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewDays(newDays.length === WEEKDAYS.length ? [] : [...WEEKDAYS]);
+                        setSlotError("");
+                      }}
+                      className="h-8 px-3 rounded-full text-xs font-semibold text-[#6D35D9] bg-[#F4F1FA] hover:bg-[#EDE6FB] cursor-pointer"
+                    >
+                      {newDays.length === WEEKDAYS.length ? "Clear" : "Every day"}
+                    </button>
+                  </div>
+                </div>
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="flex flex-col gap-1">
                     <label className="text-xs font-medium text-gray-500">Time</label>
@@ -544,10 +597,10 @@ export default function FacultyDetailPage() {
                   </div>
                   <button
                     onClick={handleAddTimeSlot}
-                    disabled={!newTime || !selectedSlotVariantId || slotWorking}
+                    disabled={!newTime || newDays.length === 0 || !selectedSlotVariantId || slotWorking}
                     className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#6D35D9] rounded-full hover:bg-[#5B2BC0] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {slotWorking ? "Adding…" : "+ Add Slot"}
+                    {slotWorking ? "Adding…" : newDays.length > 1 ? `+ Add ${newDays.length} slots` : "+ Add Slot"}
                   </button>
                 </div>
                 {slotError && (
@@ -572,9 +625,26 @@ export default function FacultyDetailPage() {
                   );
                 }
 
+                /* Group by day (Mon → Sun), times in order inside each day */
+                const byDay = WEEKDAYS.map((d) => ({
+                  day: d,
+                  slots: filteredSlots
+                    .filter((s) => s.day === d)
+                    .sort((a, b) => (toMinutesSinceMidnight(a.time) ?? 0) - (toMinutesSinceMidnight(b.time) ?? 0)),
+                })).filter((g) => g.slots.length > 0);
+
                 return (
-                  <div className="space-y-2">
-                    {filteredSlots.map((slot) => (
+                  <div className="space-y-5">
+                    {byDay.map((group) => (
+                    <div key={group.day}>
+                    <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#655B7E]">
+                      {DAY_LONG[group.day]}
+                      <span className="font-normal normal-case tracking-normal text-gray-400">
+                        {group.slots.length} slot{group.slots.length === 1 ? "" : "s"}
+                      </span>
+                    </h3>
+                    <div className="space-y-2">
+                    {group.slots.map((slot) => (
                       <div
                         key={slot.id}
                         className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 px-3 sm:px-4 py-3 rounded-xl border transition-colors ${
@@ -604,7 +674,7 @@ export default function FacultyDetailPage() {
                                   mode: "slot",
                                   class: selectedOffering?.class ?? { id: "", name: "" },
                                   syllabus: selectedOffering?.syllabus ?? { id: "", name: "" },
-                                  slot: { id: slot.id, time: slot.time },
+                                  slot: { id: slot.id, day: slot.day, time: slot.time },
                                   totalStudents: slot.pool.length,
                                   hasPendingContact: false,
                                   createdAt: "",
@@ -634,6 +704,9 @@ export default function FacultyDetailPage() {
                           </button>
                         </div>
                       </div>
+                    ))}
+                    </div>
+                    </div>
                     ))}
                   </div>
                 );

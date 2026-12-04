@@ -4,6 +4,7 @@ import type {
   IdOnlyView,
 } from "../../../core/shared/type/id.type.js";
 import type { ImageValue } from "../../../core/shared/type/image.type.js";
+import type { Weekday } from "../../../core/shared/type/weekday.type.js";
 import type { SubjectVariantWithSubjectView } from "../../subject-variant/type/subject.variant.type.js";
 import type { IFaculty } from "../infrastructure/faculty.schema.js";
 import type { AllFiltersBase } from "../../../core/shared/type/find.all.with.filters.js";
@@ -123,6 +124,7 @@ export type FacultyDetailsViewForUser = FacultyViewForUser & {
 
 export type FacultySlotForUser = {
   id: string;
+  day: Weekday;
   time: Date;
   isAvailable: boolean;
   pool: IdOnlyView[];

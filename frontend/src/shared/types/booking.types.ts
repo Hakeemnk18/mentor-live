@@ -71,7 +71,7 @@ export interface OneOnOneBooking {
   status: string;
   createdAt: string;
   subject?: { id: string; name: string };
-  slot?: { id: string; time: string };
+  slot?: { id: string; day?: string; time: string };
   chapter?: { id: string; name: string };
 }
 
@@ -83,7 +83,7 @@ export interface PoolBooking {
   facultyName?: string;
   mode: "slot" | "chapter";
   subject?: { id: string; name: string };
-  slot?: { id: string; time: string };
+  slot?: { id: string; day?: string; time: string };
   chapter?: { id: string; name: string };
   class: { id: string; name: string };
   syllabus: { id: string; name: string };
@@ -110,6 +110,7 @@ export interface PoolStudentsResponse {
 
 export interface AvailableSlot {
   id: string;
+  day?: string;
   time: string;
 }
 
@@ -131,7 +132,7 @@ export interface AllBooking {
   status: string;
   createdAt: string;
   subject?: { id: string; name: string };
-  slot?: { id: string; time: string };
+  slot?: { id: string; day?: string; time: string };
   chapter?: { id: string; name: string };
 }
 

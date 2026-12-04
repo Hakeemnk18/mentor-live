@@ -13,6 +13,7 @@ import Reveal from "../components/ui/Reveal";
 import ErrorState from "../components/ui/ErrorState";
 import { ArrowRight, ChevronLeft, Person } from "../components/ui/Icons";
 import { initials, tintFor } from "../components/ui/tints";
+import { DAY_LONG, DAY_SHORT, WEEKDAYS, dayOrder, formatSlotDayTime, isWeekday, todayWeekday, type Weekday } from "../../../shared/utils/day.utils";
 
 type OfferingItem = {
   variantId: string;
@@ -100,6 +101,8 @@ const FacultyDetailsPage = () => {
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(joinSlotId ?? null);
   const [bookingModalOpen, setBookingModalOpen] = useState(!!joinSlotId);
   const [bookingType, setBookingType] = useState<"oneToOne" | "pooling">("pooling");
+  /** Day tab picked by the student (slots are shown for one day at a time) */
+  const [activeDay, setActiveDay] = useState<Weekday | null>(null);
   const [avatarError, setAvatarError] = useState(false);
 
   /* ─── Chapter mode: fetch via existing chapter endpoint ─── */
@@ -146,6 +149,19 @@ const FacultyDetailsPage = () => {
 
   // For slot mode: read pool info directly from the slots list (no separate admin call needed)
   const selectedSlotInfo = availableSlots.find((s) => s.id === selectedSlotId);
+
+  /* Day tabs: only days that have a free slot, Mon → Sun */
+  const daysWithSlots = WEEKDAYS.filter((d) => availableSlots.some((s) => s.day === d));
+  /* Shown day: the picked slot's day (e.g. from an invite link), else the picked tab,
+     else the next day with slots starting from today */
+  const shownDay: Weekday | null = (() => {
+    if (selectedSlotInfo && isWeekday(selectedSlotInfo.day)) return selectedSlotInfo.day;
+    if (activeDay && daysWithSlots.includes(activeDay)) return activeDay;
+    if (daysWithSlots.length === 0) return null;
+    const today = dayOrder(todayWeekday());
+    return [...daysWithSlots].sort((a, b) => ((dayOrder(a) - today + 7) % 7) - ((dayOrder(b) - today + 7) % 7))[0];
+  })();
+  const daySlots = availableSlots.filter((s) => s.day === shownDay);
   const activeSlot = chapterFaculty?.slot;
   const poolCount  = isChapterMode
     ? (activeSlot?.pool?.length ?? 0)
@@ -411,8 +427,35 @@ const FacultyDetailsPage = () => {
                 ) : availableSlots.length === 0 ? (
                   <p className="m-0 text-sm text-ml-muted">No available slots for this subject at the moment.</p>
                 ) : (
-                  <div className="grid grid-cols-3 gap-2">
-                    {availableSlots.map((s) => {
+                  <>
+                  {/* Day tabs */}
+                  <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 py-0.5" role="tablist" aria-label="Day">
+                    {daysWithSlots.map((d) => {
+                      const on = d === shownDay;
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          role="tab"
+                          aria-selected={on}
+                          title={DAY_LONG[d]}
+                          onClick={() => {
+                            setActiveDay(d);
+                            if (selectedSlotInfo?.day !== d) setSelectedSlotId(null);
+                          }}
+                          className={`flex-shrink-0 min-w-[56px] h-[40px] px-3 rounded-full border-2 font-extrabold text-[13px] cursor-pointer transition-all duration-200 ${
+                            on
+                              ? "bg-ml-deep border-ml-deep text-white"
+                              : "bg-white border-ml-line text-ml-ink hover:border-ml-violet"
+                          }`}
+                        >
+                          {DAY_SHORT[d]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2" role="tabpanel" aria-label={shownDay ? `${DAY_LONG[shownDay]} times` : undefined}>
+                    {daySlots.map((s) => {
                       const isSelected = selectedSlotId === s.id;
                       return (
                         <button
@@ -431,6 +474,12 @@ const FacultyDetailsPage = () => {
                       );
                     })}
                   </div>
+                  {shownDay && (
+                    <p className="m-0 text-xs font-semibold text-ml-muted">
+                      Weekly class on {DAY_LONG[shownDay]}s. Want more days? Book another day too.
+                    </p>
+                  )}
+                  </>
                 )}
               </div>
             )}
@@ -532,7 +581,7 @@ const FacultyDetailsPage = () => {
         defaultClassId={classId || selectedOffering?.classId}
         summary={
           !isChapterMode && selectedOffering
-            ? [selectedOffering.subjectName, `${selectedOffering.className} · ${selectedOffering.syllabusName}`, selectedSlotInfo?.time && formatTime(selectedSlotInfo.time)]
+            ? [selectedOffering.subjectName, `${selectedOffering.className} · ${selectedOffering.syllabusName}`, selectedSlotInfo?.time && formatSlotDayTime(selectedSlotInfo.day, selectedSlotInfo.time)]
                 .filter(Boolean)
                 .join(" · ")
             : undefined

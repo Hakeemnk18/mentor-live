@@ -61,11 +61,12 @@ export class ConfirmOneToOneBookingUseCase
       await this._bookingRepo.save(confirmedBooking, session);
 
       /* 2. Consume the slot (isAvailable → false, pool → []) */
-      const { time, facultyId } = await this._slotRepo.consumeSlot(slotId, session);
+      const { day, time, facultyId } = await this._slotRepo.consumeSlot(slotId, session);
 
-      /* 3. Cross-disable: close all other variant slots at the same time */
+      /* 3. Cross-disable: close all other variant slots on the same day at the same time */
       const crossDisabledIds = await this._slotRepo.crossDisable(
         facultyId,
+        day,
         time,
         slotId,
       );

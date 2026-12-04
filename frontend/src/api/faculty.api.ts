@@ -128,7 +128,7 @@ export const getFacultyByChapter = async (
 export const getFacultyAvailableSlots = async (
   facultyId: string,
   variantId?: string
-): Promise<{ id: string; time: string; variantId: string; poolCount: number; poolLimit: number }[]> => {
+): Promise<{ id: string; day: string; time: string; variantId: string; poolCount: number; poolLimit: number }[]> => {
   const res = await axiosInstance.get(
     `/faculties/${facultyId}/available-slots`,
     { params: { variantId } }
@@ -148,16 +148,16 @@ export const getFacultySlotDetails = async (
 };
 
 /**
- * Add one time slot for a faculty for a SPECIFIC subject variant.
- * variantId is now required by the backend.
+ * Add one time of day on one or more days for a SPECIFIC subject variant.
+ * Each day becomes its own slot (e.g. Fri 5 PM and Sat 5 PM).
  */
 export const addFacultySlotIST = async (
   facultyId: string,
-  payload: { time: string; variantId: string }
+  payload: { time: string; days: string[]; variantId: string }
 ) => {
   const res = await axiosInstance.post(`/faculties/${facultyId}/slots`, {
     variantId: payload.variantId,
-    slots: [timeStringToISOSlot(payload.time)],
+    slots: payload.days.map((day) => ({ day, ...timeStringToISOSlot(payload.time) })),
   });
   return res.data;
 };

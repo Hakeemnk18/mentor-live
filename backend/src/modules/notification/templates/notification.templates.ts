@@ -5,25 +5,31 @@
 
 type Rendered = { template: string; params: Record<string, string>; text: string };
 
+import { WEEKDAY_LABEL } from "../../../core/shared/type/weekday.type.js";
+import type { SlotTime } from "../type/notification.type.js";
+
 type ClassParams = {
   name: string;
   tutorName: string;
   topic: string;
-  /** class time(s); empty when not fixed yet */
-  times: Date[];
+  /** class slot(s): day + time; empty when not fixed yet */
+  times: SlotTime[];
 };
 
 export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || "there";
 
-/** Slot times are stored as a clock time in UTC (same as the website shows). */
-const formatTimes = (times: Date[]) =>
+/** "Fri 4:30 PM" — slot times are stored as a clock time in UTC (same as the website shows). */
+const formatTimes = (times: SlotTime[]) =>
   times
-    .map((t) => t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "UTC" }))
+    .map(
+      (t) =>
+        `${WEEKDAY_LABEL[t.day] ?? ""} ${t.time.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "UTC" })}`.trim(),
+    )
     .join(", ");
 
-/** "Mathematics · Class 10 · CBSE with Anjali Menon (4:30 PM)" */
+/** "Mathematics · Class 10 · CBSE with Anjali Menon (Fri 4:30 PM)" */
 const classLine = (p: ClassParams) => {
   const when = p.times.length ? ` (${formatTimes(p.times)})` : "";
   return `${p.topic} with ${p.tutorName}${when}`;

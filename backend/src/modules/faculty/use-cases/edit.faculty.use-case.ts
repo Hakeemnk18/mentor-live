@@ -8,7 +8,7 @@ import type { IChapterRepository } from "../../chapter/repositories/chapter.repo
 import type { ISubjectVariantRepository } from "../../subject-variant/repositories/subject.variant.repository.interface.js";
 import type { IFacultySlotRepository } from "../../faculty-slot/repository/faculty.slot.repository.interface.js";
 import type { EditFacultyRequestDto } from "../dtos/edit.faculty.dto.js";
-import { toMinutes, validateOnCreate } from "../../../core/utils/validate.time.slot.js";
+import { sortByDayAndTime, validateOnCreate } from "../../../core/utils/validate.time.slot.js";
 
 @injectable()
 export class EditFacultyUseCase implements IEditFacultyUseCase {
@@ -102,7 +102,7 @@ export class EditFacultyUseCase implements IEditFacultyUseCase {
       );
     }
 
-    // same time rules as create (1-hr gap, end before midnight)
+    // same time rules as create (1-hr gap on the same day, end before midnight)
     for (const group of slotGroups) {
       if (!validateOnCreate(group.times)) {
         throw new CustomError(
@@ -149,9 +149,12 @@ export class EditFacultyUseCase implements IEditFacultyUseCase {
 
     /* ---------- create class times for the new subjects (same as create) ---------- */
     const slotsToCreate = slotGroups.flatMap((group) =>
-      [...group.times]
-        .sort((a, b) => toMinutes(a.time) - toMinutes(b.time))
-        .map((s) => ({ facultyId: id, variantId: group.variantId, time: new Date(s.time) })),
+      sortByDayAndTime(group.times).map((s) => ({
+        facultyId: id,
+        variantId: group.variantId,
+        day: s.day,
+        time: new Date(s.time),
+      })),
     );
     if (slotsToCreate.length > 0) {
       await this._facultySlotRepository.createMany(slotsToCreate);

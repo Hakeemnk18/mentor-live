@@ -1,3 +1,5 @@
+import type { Weekday } from "../../../core/shared/type/weekday.type.js";
+
 /** Input of NotifyBookingReceivedUseCase — sent right after a student books. */
 export type NotifyBookingReceivedDto = {
   bookingId: string;
@@ -15,6 +17,9 @@ export type NotifyPoolJoinedDto =
 export type NotifyBookingConfirmedDto = {
   bookingIds: string[];
 };
+
+/** A class slot for messages: day of the week + time of day. */
+export type SlotTime = { day: Weekday; time: Date };
 
 /** What a class is, for messages: tutor, topic and the full fee (shared in a pool). */
 export type ClassInfo = {

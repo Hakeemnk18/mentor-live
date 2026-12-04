@@ -12,6 +12,12 @@ import type {
   FacultySlotAdminView,
   FacultySlotCreationProps,
 } from "../types/faculty.slot.type.js";
+import { dayOrder, type Weekday } from "../../../core/shared/type/weekday.type.js";
+import { toMinutes } from "../../../core/utils/validate.time.slot.js";
+
+/** Mon → Sun, then by time of day (Mongo would sort day names alphabetically). */
+const byDayThenTime = (a: { day?: string; time: Date }, b: { day?: string; time: Date }) =>
+  dayOrder(a.day) - dayOrder(b.day) || toMinutes(a.time) - toMinutes(b.time);
 
 export class FacultySlotRepository implements IFacultySlotRepository {
   /* ─── Creation ─────────────────────────────────────────────────────── */
@@ -20,6 +26,7 @@ export class FacultySlotRepository implements IFacultySlotRepository {
     const docs = slots.map((s) => ({
       facultyId: new Types.ObjectId(s.facultyId),
       variantId: new Types.ObjectId(s.variantId),
+      day: s.day,
       time: s.time,
       isAvailable: true,
       pool: [],
@@ -43,11 +50,10 @@ export class FacultySlotRepository implements IFacultySlotRepository {
     const docs = await FacultySlotModel.find({
       facultyId: new Types.ObjectId(facultyId),
       variantId: new Types.ObjectId(variantId),
-    })
-      .sort({ time: 1 })
-      .lean();
+    }).lean();
 
-    return docs
+    return [...docs]
+      .sort(byDayThenTime)
       .map(FacultySlotMapper.toDomain)
       .filter((s): s is FacultySlot => s !== null);
   }
@@ -57,10 +63,11 @@ export class FacultySlotRepository implements IFacultySlotRepository {
       facultyId: new Types.ObjectId(facultyId),
     })
       .populate({ path: "pool", select: "_id" })
-      .sort({ variantId: 1, time: 1 })
       .lean();
 
-    return docs.map(FacultySlotMapper.toAdminView);
+    return [...docs]
+      .sort((a: any, b: any) => String(a.variantId).localeCompare(String(b.variantId)) || byDayThenTime(a, b))
+      .map(FacultySlotMapper.toAdminView);
   }
 
   async getAvailableByFacultyAndVariant(
@@ -72,12 +79,12 @@ export class FacultySlotRepository implements IFacultySlotRepository {
       variantId: new Types.ObjectId(variantId),
       isAvailable: true,
     })
-      .select("_id time variantId pool poolLimit")
-      .sort({ time: 1 })
+      .select("_id day time variantId pool poolLimit")
       .lean();
 
-    return docs.map((d: any) => ({
+    return [...docs].sort(byDayThenTime).map((d: any) => ({
       id: d._id.toString(),
+      day: d.day,
       time: d.time,
       variantId: d.variantId.toString(),
       poolCount: Array.isArray(d.pool) ? d.pool.length : 0,
@@ -90,12 +97,12 @@ export class FacultySlotRepository implements IFacultySlotRepository {
       facultyId: new Types.ObjectId(facultyId),
       isAvailable: true,
     })
-      .select("_id time variantId pool poolLimit")
-      .sort({ time: 1 })
+      .select("_id day time variantId pool poolLimit")
       .lean();
 
-    return docs.map((d: any) => ({
+    return [...docs].sort(byDayThenTime).map((d: any) => ({
       id: d._id.toString(),
+      day: d.day,
       time: d.time,
       variantId: d.variantId.toString(),
       poolCount: Array.isArray(d.pool) ? d.pool.length : 0,
@@ -131,12 +138,14 @@ export class FacultySlotRepository implements IFacultySlotRepository {
 
   async crossDisable(
     facultyId: string,
+    day: Weekday,
     time: Date,
     excludeSlotId: string,
   ): Promise<string[]> {
-    /* Find all other slots at the same (facultyId, time) */
+    /* Find all other slots of this faculty on the same day at the same time (other subjects) */
     const siblings = await FacultySlotModel.find({
       facultyId: new Types.ObjectId(facultyId),
+      day,
       time,
       _id: { $ne: new Types.ObjectId(excludeSlotId) },
       isAvailable: true,
@@ -158,12 +167,14 @@ export class FacultySlotRepository implements IFacultySlotRepository {
 
   async crossEnable(
     facultyId: string,
+    day: Weekday,
     time: Date,
     excludeSlotId: string,
   ): Promise<void> {
     await FacultySlotModel.updateMany(
       {
         facultyId: new Types.ObjectId(facultyId),
+        day,
         time,
         _id: { $ne: new Types.ObjectId(excludeSlotId) },
       },
@@ -215,7 +226,7 @@ export class FacultySlotRepository implements IFacultySlotRepository {
   async consumeSlot(
     slotId: string,
     session: ClientSession,
-  ): Promise<{ time: Date; facultyId: string }> {
+  ): Promise<{ day: Weekday; time: Date; facultyId: string }> {
     const doc = await FacultySlotModel.findOneAndUpdate(
       {
         _id: new Types.ObjectId(slotId),
@@ -233,6 +244,7 @@ export class FacultySlotRepository implements IFacultySlotRepository {
     }
 
     return {
+      day: doc.day,
       time: doc.time,
       facultyId: doc.facultyId.toString(),
     };
@@ -241,7 +253,7 @@ export class FacultySlotRepository implements IFacultySlotRepository {
   async reOpenSlot(
     slotId: string,
     session?: ClientSession,
-  ): Promise<{ time: Date; facultyId: string }> {
+  ): Promise<{ day: Weekday; time: Date; facultyId: string }> {
     /*
      * Re-opening a previously-consumed slot starts a fresh pooling round:
      * bump poolCycle so new bookings are tied to this round and don't get
@@ -261,6 +273,7 @@ export class FacultySlotRepository implements IFacultySlotRepository {
     }
 
     return {
+      day: doc.day,
       time: doc.time,
       facultyId: doc.facultyId.toString(),
     };
@@ -290,12 +303,5 @@ export class FacultySlotRepository implements IFacultySlotRepository {
       facultyId: new Types.ObjectId(facultyId),
       variantId: { $in: variantIds.map((id) => new Types.ObjectId(id)) },
     });
-  }
-
-  async findDistinctTimesByFaculty(facultyId: string): Promise<Date[]> {
-    const times = await FacultySlotModel.distinct("time", {
-      facultyId: new Types.ObjectId(facultyId),
-    });
-    return times as Date[];
   }
 }

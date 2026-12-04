@@ -1,9 +1,11 @@
 import type { FacultySlotProps } from "../types/faculty.slot.type.js";
+import type { Weekday } from "../../../core/shared/type/weekday.type.js";
 
 export class FacultySlot {
   public readonly id: string | null;
   public readonly facultyId: string;
   public readonly variantId: string;
+  public readonly day: Weekday;
   public readonly time: Date;
   public readonly isAvailable: boolean;
   public readonly pool: string[];
@@ -14,6 +16,7 @@ export class FacultySlot {
     this.id = props.id;
     this.facultyId = props.facultyId;
     this.variantId = props.variantId;
+    this.day = props.day;
     this.time = props.time;
     this.isAvailable = props.isAvailable;
     this.pool = props.pool;

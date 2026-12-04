@@ -1,6 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import type { INotifyPoolJoinedUseCase } from "./interfaces/notify.pool.joined.use-case.interface.js";
-import type { ClassInfo, NotifyPoolJoinedDto } from "../type/notification.type.js";
+import type { ClassInfo, NotifyPoolJoinedDto, SlotTime } from "../type/notification.type.js";
 import type { IClassInfoService } from "../services/class.info.service.interface.js";
 import type { IFacultyRepository } from "../../faculty/repository/faculty.repository.interface.js";
 import type { IFacultySlotRepository } from "../../faculty-slot/repository/faculty.slot.repository.interface.js";
@@ -12,7 +12,7 @@ import type {
 import { perStudent, poolFull, poolJoined } from "../templates/notification.templates.js";
 import { deliverAll } from "../utils/deliver.js";
 
-type PoolState = { pool: string[]; poolLimit: number; info: ClassInfo; times: Date[] };
+type PoolState = { pool: string[]; poolLimit: number; info: ClassInfo; times: SlotTime[] };
 
 /**
  * After a student joins a pool:
@@ -77,7 +77,7 @@ export class NotifyPoolJoinedUseCase implements INotifyPoolJoinedUseCase {
       if (!slot) return null;
       const info = await this._classInfoService.forVariant(slot.facultyId, slot.variantId);
       if (!info) return null;
-      return { pool: slot.pool, poolLimit: slot.poolLimit, info, times: [slot.time] };
+      return { pool: slot.pool, poolLimit: slot.poolLimit, info, times: [{ day: slot.day, time: slot.time }] };
     }
 
     const [chapterSlot, info] = await Promise.all([

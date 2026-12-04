@@ -113,16 +113,16 @@ export class SetFacultySlotAvailabilityUseCase
       );
     }
 
-    /* ── Unblocking: ensure a 1-hr gap from every other active slot ── */
+    /* ── Unblocking: ensure a 1-hr gap from every other active slot on the same day ── */
     if (isAvailable) {
       const siblingSlots = await this._facultySlotRepository.findByFacultyAndVariant(
         slot.facultyId,
         slot.variantId,
       );
-      const otherActiveTimes = siblingSlots
+      const otherActiveSlots = siblingSlots
         .filter((s) => s.isAvailable && s.id !== slot.id)
-        .map((s) => s.time);
-      if (!validateAgainstExisting([{ time: slot.time }], otherActiveTimes)) {
+        .map((s) => ({ day: s.day, time: s.time }));
+      if (!validateAgainstExisting([{ day: slot.day, time: slot.time }], otherActiveSlots)) {
         throw new CustomError(
           ResponseMessages.SLOT_UNBLOCK_TIME_CONFLICT,
           HttpStatusCode.BAD_REQUEST,
@@ -135,20 +135,23 @@ export class SetFacultySlotAvailabilityUseCase
 
     /*
      * Cross-disable: when closing this slot, also close every other
-     * slot for the same faculty at the same time (different variants).
+     * slot for the same faculty on the same day at the same time (different
+     * variants). Other days are never touched.
      *
      * Cross-re-enable: when opening this slot, also re-open every
-     * sibling slot at the same time.
+     * sibling slot on the same day at the same time.
      */
     if (!isAvailable) {
       await this._facultySlotRepository.crossDisable(
         slot.facultyId,
+        slot.day,
         slot.time,
         dto.slotId,
       );
     } else {
       await this._facultySlotRepository.crossEnable(
         slot.facultyId,
+        slot.day,
         slot.time,
         dto.slotId,
       );

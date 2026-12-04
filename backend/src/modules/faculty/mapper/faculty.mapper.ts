@@ -139,6 +139,7 @@ export class FacultyMapper {
       slot: {
         id: doc.slot._id?.toString() ?? doc.slot.id,
         isAvailable: doc.slot.isAvailable,
+        day: doc.slot.day,
         time: doc.slot.time,
         pool: (doc.slot.pool ?? []).map((u: any) => ({ id: u.toString() })),
         poolLimit: doc.slot.poolLimit,

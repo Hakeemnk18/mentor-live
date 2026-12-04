@@ -1,5 +1,8 @@
 import type { ExportColumn } from "../../../core/utils/export.util.js";
 import type { AdminAllBookingView, AdminBookingView, AdminPoolingView } from "../type/booking.type.js";
+import { WEEKDAY_LABEL, type Weekday } from "../../../core/shared/type/weekday.type.js";
+
+const fmtDay = (day?: string): string => (day ? WEEKDAY_LABEL[day as Weekday] ?? day : "");
 
 const fmtDate = (iso: string): string =>
   new Date(iso).toLocaleDateString("en-IN", {
@@ -29,6 +32,7 @@ export const oneToOneBookingExportColumns: ExportColumn<AdminBookingView>[] = [
   { header: "Mode", value: (b) => b.mode },
   { header: "Subject", value: (b) => b.subject?.name ?? "" },
   { header: "Chapter", value: (b) => b.chapter?.name ?? "" },
+  { header: "Slot Day", value: (b) => fmtDay(b.slot?.day) },
   { header: "Slot Time", value: (b) => fmtTime(b.slot?.time) },
   { header: "Status", value: (b) => (b.status === "interested" ? "pending" : b.status) },
   { header: "Contacted", value: (b) => (b.isContacted ? "Yes" : "No") },
@@ -45,6 +49,7 @@ export const allBookingExportColumns: ExportColumn<AdminAllBookingView>[] = [
   { header: "Mode", value: (b) => b.mode },
   { header: "Subject", value: (b) => b.subject?.name ?? "" },
   { header: "Chapter", value: (b) => b.chapter?.name ?? "" },
+  { header: "Slot Day", value: (b) => fmtDay(b.slot?.day) },
   { header: "Slot Time", value: (b) => fmtTime(b.slot?.time) },
   { header: "Status", value: (b) => (b.status === "interested" ? "pending" : b.status) },
   { header: "Contacted", value: (b) => (b.isContacted ? "Yes" : "No") },
@@ -56,6 +61,7 @@ export const poolingBookingExportColumns: ExportColumn<AdminPoolingView>[] = [
   { header: "Mode", value: (b) => b.mode },
   { header: "Subject", value: (b) => b.subject?.name ?? "" },
   { header: "Chapter", value: (b) => b.chapter?.name ?? "" },
+  { header: "Slot Day", value: (b) => fmtDay(b.slot?.day) },
   { header: "Slot Time", value: (b) => fmtTime(b.slot?.time) },
   { header: "Class", value: (b) => b.class.name },
   { header: "Syllabus", value: (b) => b.syllabus.name },

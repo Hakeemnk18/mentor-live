@@ -1,8 +1,11 @@
 import { Schema, model, Document, Types } from "mongoose";
+import { WEEKDAYS, type Weekday } from "../../../core/shared/type/weekday.type.js";
 
 export interface IFacultySlot extends Document {
   facultyId: Types.ObjectId;
   variantId: Types.ObjectId;
+  /** Day of the week this slot is on (each day is its own slot) */
+  day: Weekday;
   time: Date;
   isAvailable: boolean;
   pool: Types.ObjectId[];
@@ -24,6 +27,11 @@ const FacultySlotSchema = new Schema<IFacultySlot>(
       required: true,
     },
 
+    day: {
+      type: String,
+      enum: WEEKDAYS,
+      required: true,
+    },
     time: {
       type: Date,
       required: true,
@@ -66,12 +74,12 @@ const FacultySlotSchema = new Schema<IFacultySlot>(
 
 /* One slot per faculty+variant+time — enforced at DB level */
 FacultySlotSchema.index(
-  { facultyId: 1, variantId: 1, time: 1 },
+  { facultyId: 1, variantId: 1, day: 1, time: 1 },
   { unique: true },
 );
 
 /* Fast cross-disable query: all slots for a faculty at a given time */
-FacultySlotSchema.index({ facultyId: 1, time: 1 });
+FacultySlotSchema.index({ facultyId: 1, day: 1, time: 1 }); // cross-disable / cross-enable
 
 /* Fast fetch: all slots for a faculty+variant */
 FacultySlotSchema.index({ facultyId: 1, variantId: 1 });

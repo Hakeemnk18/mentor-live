@@ -292,7 +292,7 @@ export class BookingRepository implements IBookingRepository {
           pipeline: [
             { $match: { $expr: { $in: ["$_id", "$$slotIds"] } } },
             { $limit: 1 },
-            { $project: { _id: 1, time: 1 } },
+            { $project: { _id: 1, day: 1, time: 1 } },
           ],
           as: "slotDoc",
         },
@@ -409,7 +409,7 @@ export class BookingRepository implements IBookingRepository {
         slot: {
           $cond: [
             { $eq: ["$mode", "slot"] },
-            { id: "$slotDoc._id", time: "$slotDoc.time" },
+            { id: "$slotDoc._id", day: "$slotDoc.day", time: "$slotDoc.time" },
             "$$REMOVE",
           ],
         },
@@ -581,7 +581,7 @@ export class BookingRepository implements IBookingRepository {
           pipeline: [
             { $match: { $expr: { $in: ["$_id", "$$slotIds"] } } },
             { $limit: 1 },
-            { $project: { _id: 1, time: 1 } },
+            { $project: { _id: 1, day: 1, time: 1 } },
           ],
           as: "slotDoc",
         },
@@ -690,6 +690,7 @@ export class BookingRepository implements IBookingRepository {
               { $eq: ["$mode", "slot"] },
               {
                 id: "$slotDoc._id",
+                day: "$slotDoc.day",
                 time: "$slotDoc.time",
               },
               null,
@@ -926,7 +927,7 @@ export class BookingRepository implements IBookingRepository {
           pipeline: [
             { $match: { $expr: { $in: ["$_id", "$$slotIds"] } } },
             { $limit: 1 },
-            { $project: { _id: 1, time: 1 } },
+            { $project: { _id: 1, day: 1, time: 1 } },
           ],
           as: "slotDoc",
         },
@@ -939,7 +940,7 @@ export class BookingRepository implements IBookingRepository {
               {
                 $let: {
                   vars: { s: { $arrayElemAt: ["$slotDoc", 0] } },
-                  in: { id: "$$s._id", time: "$$s.time" },
+                  in: { id: "$$s._id", day: "$$s.day", time: "$$s.time" },
                 },
               },
               null,
@@ -1416,6 +1417,23 @@ export class BookingRepository implements IBookingRepository {
       });
     }
 
+    // ─── 3b. SLOT (from the FacultySlot collection; slots are not embedded in Faculty) ──
+    pipeline.push(
+      {
+        $lookup: {
+          from: "facultyslots",
+          let: { slotIds: { $ifNull: ["$slotId", []] } },
+          pipeline: [
+            { $match: { $expr: { $in: ["$_id", "$$slotIds"] } } },
+            { $limit: 1 },
+            { $project: { _id: 1, day: 1, time: 1 } },
+          ],
+          as: "slotDoc",
+        },
+      },
+      { $addFields: { slotDoc: { $arrayElemAt: ["$slotDoc", 0] } } },
+    );
+
     // ─── 4. PROJECT ───────────────────────────────────────────────────
     pipeline.push({
       $project: {
@@ -1468,39 +1486,7 @@ export class BookingRepository implements IBookingRepository {
         slot: {
           $cond: [
             { $eq: ["$mode", "slot"] },
-            {
-              $let: {
-                vars: {
-                  matchedSlot: {
-                    $arrayElemAt: [
-                      {
-                        $filter: {
-                          input: { $ifNull: ["$faculty.slots", []] },
-                          as: "s",
-                          cond: {
-                            $in: [
-                              "$$s._id",
-                              {
-                                $map: {
-                                  input: { $ifNull: ["$slotId", []] },
-                                  as: "id",
-                                  in: { $toObjectId: "$$id" },
-                                },
-                              },
-                            ],
-                          },
-                        },
-                      },
-                      0,
-                    ],
-                  },
-                },
-                in: {
-                  id: "$$matchedSlot._id",
-                  time: "$$matchedSlot.time",
-                },
-              },
-            },
+            { id: "$slotDoc._id", day: "$slotDoc.day", time: "$slotDoc.time" },
             "$$REMOVE",
           ],
         },

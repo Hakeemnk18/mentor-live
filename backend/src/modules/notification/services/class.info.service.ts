@@ -1,6 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import type { IClassInfoService } from "./class.info.service.interface.js";
-import type { ClassInfo } from "../type/notification.type.js";
+import type { ClassInfo, SlotTime } from "../type/notification.type.js";
 import type { IFacultyRepository } from "../../faculty/repository/faculty.repository.interface.js";
 import type { IFacultySlotRepository } from "../../faculty-slot/repository/faculty.slot.repository.interface.js";
 import type { ISubjectVariantRepository } from "../../subject-variant/repositories/subject.variant.repository.interface.js";
@@ -65,8 +65,8 @@ export class ClassInfoService implements IClassInfoService {
     return { tutorName: faculty.name, topic: chapter.name, price: chapter.price ?? 0 };
   }
 
-  async slotTimes(slotIds: string[]): Promise<Date[]> {
+  async slotTimes(slotIds: string[]): Promise<SlotTime[]> {
     const slots = await Promise.all(slotIds.map((id) => this._facultySlotRepository.findById(id)));
-    return slots.filter((s) => s !== null).map((s) => s.time);
+    return slots.filter((s) => s !== null).map((s) => ({ day: s.day, time: s.time }));
   }
 }

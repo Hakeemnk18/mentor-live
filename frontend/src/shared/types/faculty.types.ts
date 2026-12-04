@@ -4,6 +4,8 @@ export type FacultyImagePayload = {
 };
 
 export type FacultySlotPayload = {
+  /** day of the week ("mon" … "sun") */
+  day: string;
   time: string; // ISO string
 };
 
@@ -13,7 +15,7 @@ export type FacultySlotPayload = {
  */
 export type SubjectSlotGroup = {
   variantId: string;
-  times: { time: string }[]; // ISO date strings
+  times: { day: string; time: string }[]; // day of the week + ISO date string
 };
 
 /** subjects is now an array of { variantId, price } — price lives per variant */
@@ -101,6 +103,8 @@ export type TimeSlot = {
   id: string;
   /** variantId this slot belongs to (from FacultySlot collection) */
   variantId: string;
+  /** day of the week ("mon" … "sun") */
+  day: string;
   time: string;
   isAvailable: boolean;
   poolLimit: number;
@@ -161,6 +165,7 @@ export type FacultyModalData = {
   slots?: {
     id?: string;
     variantId?: string;
+    day?: string;
     time: string;
     isAvailable?: boolean;
     pool?: unknown[];
