@@ -1,3 +1,4 @@
+import { usePageTitle } from "../../../shared/utils/usePageTitle";
 import { useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -11,6 +12,7 @@ import { ArrowRight } from "../components/ui/Icons";
  * Full / closed pool → a friendly message with a way forward.
  */
 const JoinPoolPage = () => {
+  usePageTitle("Join a Group Class");
   const { slotId = "" } = useParams();
   const navigate = useNavigate();
 

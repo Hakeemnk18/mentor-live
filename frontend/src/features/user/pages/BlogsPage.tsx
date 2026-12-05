@@ -1,3 +1,4 @@
+import { usePageTitle } from "../../../shared/utils/usePageTitle";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { getBlogs } from "../../../api/blog.api";
@@ -20,6 +21,7 @@ const SORTS = [
 ];
 
 const BlogsPage: React.FC = () => {
+  usePageTitle("Blogs");
   const observerRef = useRef<HTMLDivElement | null>(null);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("newest");

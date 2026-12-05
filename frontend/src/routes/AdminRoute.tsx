@@ -1,20 +1,23 @@
+import { lazy } from "react"
 import { Navigate } from "react-router-dom"
 import AdminBootstrap from "../features/admin/components/AdminBootstrap"
-import LeadsPage from "../features/admin/pages/LeadsPage"
-import ChapterPage from "../features/admin/pages/ChapterTable"
-import ClassPage from "../features/admin/pages/ClassTable"
-import FacultyPage from "../features/admin/pages/FacultyTable"
-import FacultyDetailPage from "../features/admin/pages/FacultyDetailPage"
-import SubjectPage from "../features/admin/pages/SubjectTable"
-import SyllabusPage from "../features/admin/pages/SyllabusTable"
-import BookingsPage from "../features/admin/pages/BookingsPage"
-import TestimonialsPage from "../features/admin/pages/TestimonialsPage"
-import BlogsPage from "../features/admin/pages/BlogsPage"
-import BannersPage from "../features/admin/pages/BannersPage"
-import StudentsPage from "../features/admin/pages/StudentsPage"
-import UsersPage from "../features/admin/pages/UsersPage"
-import AdminDashboard from "../features/admin/pages/AdminDashboard"
-import LoginPage from "../features/auth/pages/LoginPage"
+
+// Admin pages load on demand, so site visitors never download admin code.
+const LeadsPage = lazy(() => import("../features/admin/pages/LeadsPage"))
+const ChapterPage = lazy(() => import("../features/admin/pages/ChapterTable"))
+const ClassPage = lazy(() => import("../features/admin/pages/ClassTable"))
+const FacultyPage = lazy(() => import("../features/admin/pages/FacultyTable"))
+const FacultyDetailPage = lazy(() => import("../features/admin/pages/FacultyDetailPage"))
+const SubjectPage = lazy(() => import("../features/admin/pages/SubjectTable"))
+const SyllabusPage = lazy(() => import("../features/admin/pages/SyllabusTable"))
+const BookingsPage = lazy(() => import("../features/admin/pages/BookingsPage"))
+const TestimonialsPage = lazy(() => import("../features/admin/pages/TestimonialsPage"))
+const BlogsPage = lazy(() => import("../features/admin/pages/BlogsPage"))
+const BannersPage = lazy(() => import("../features/admin/pages/BannersPage"))
+const StudentsPage = lazy(() => import("../features/admin/pages/StudentsPage"))
+const UsersPage = lazy(() => import("../features/admin/pages/UsersPage"))
+const AdminDashboard = lazy(() => import("../features/admin/pages/AdminDashboard"))
+const LoginPage = lazy(() => import("../features/auth/pages/LoginPage"))
 
 
 const adminRoutes = [

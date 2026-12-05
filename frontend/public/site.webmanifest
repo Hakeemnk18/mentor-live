@@ -1,0 +1,13 @@
+{
+  "name": "Mentor Live",
+  "short_name": "Mentor Live",
+  "description": "Book live online tutors — one-on-one or in small groups.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F5FC",
+  "theme_color": "#4A2580",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
