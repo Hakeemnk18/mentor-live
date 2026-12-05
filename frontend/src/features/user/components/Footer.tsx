@@ -9,8 +9,7 @@ const exploreLinks = [
   { label: "Home", to: "/" },
   { label: "Book Tutor", to: "/book-tutor" },
   { label: "Blogs", to: "/blogs" },
-  { label: "About", to: "/about" },
-  { label: "Contact", to: "/contact" },
+  { label: "How it Works", to: "/#how-it-works" },
 ];
 
 const IceChunk = ({ w, h, o1, o2 }: { w: number; h: number; o1: number; o2: number }) => (

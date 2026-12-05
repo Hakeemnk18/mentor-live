@@ -1,3 +1,4 @@
+import { usePageTitle } from "../../../shared/utils/usePageTitle";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -8,6 +9,7 @@ import Reveal from "../components/ui/Reveal";
 import { ArrowRight } from "../components/ui/Icons";
 
 const BookTutorPage: React.FC = () => {
+  usePageTitle("Book a Tutor");
   const [syllabusId, setSyllabusId] = useState("");
   const [classId, setClassId] = useState("");
   const navigate = useNavigate();

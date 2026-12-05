@@ -1,3 +1,4 @@
+import { usePageTitle } from "../../../shared/utils/usePageTitle";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -21,6 +22,7 @@ const BlogDetailsPage: React.FC = () => {
     queryFn: () => getBlogById(id!),
     enabled: !!id,
   });
+  usePageTitle(blog?.heading);
 
   if (isLoading) {
     return (
