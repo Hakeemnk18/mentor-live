@@ -1,3 +1,4 @@
+import { usePageTitle } from "../../../shared/utils/usePageTitle";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -20,6 +21,7 @@ const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,250px),1fr))] gap
 
 const FacultyListingPage: React.FC = () => {
   const location = useLocation();
+  usePageTitle("Tutors");
   const { syllabusId = "", classId = "", syllabusName = "", className = "" } =
     (location.state ?? {}) as {
       syllabusId?: string;

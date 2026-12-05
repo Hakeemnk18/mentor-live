@@ -1,3 +1,4 @@
+import { usePageTitle } from "../../../shared/utils/usePageTitle";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -17,6 +18,7 @@ const LIMIT = 8;
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,250px),1fr))] gap-[18px]";
 
 const ChapterFacultyPage: React.FC = () => {
+  usePageTitle("Chapter Tutors");
   const location = useLocation();
   const { chapterId = "", chapterName = "", syllabusId = "", classId = "", syllabusName = "", className = "" } = (location.state ?? {}) as {
     chapterId?: string;

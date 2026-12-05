@@ -1,3 +1,4 @@
+import { usePageTitle } from "../../../shared/utils/usePageTitle";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -189,6 +190,7 @@ const FacultyDetailsPage = () => {
 
   // Names for header display
   const displayName    = isChapterMode ? chapterFaculty?.name    : profile?.name    ?? "";
+  usePageTitle(displayName);
   const displayQuals   = isChapterMode ? chapterFaculty?.qualifications : profile?.qualifications ?? [];
   const displayDesc    = isChapterMode ? chapterFaculty?.description  : profile?.description    ?? "";
   const displayDemo    = isChapterMode ? chapterFaculty?.demoClass    : profile?.demoClass      ?? "";

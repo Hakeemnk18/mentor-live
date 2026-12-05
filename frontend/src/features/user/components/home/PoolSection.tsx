@@ -64,7 +64,7 @@ const PoolSection: React.FC = () => {
             ))}
           </Reveal>
           <a
-            href="/pool-classes"
+            href="/book-tutor"
             className="self-start max-w-full h-[54px] px-[22px] rounded-full bg-ml-violet text-white font-extrabold text-[15px] inline-flex items-center gap-2.5 whitespace-nowrap shadow-[0_12px_26px_-12px_rgba(109,53,217,.8)] transition-transform hover:-translate-y-[3px] hover:text-white"
           >
             Find Group learning Options
