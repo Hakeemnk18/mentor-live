@@ -3,8 +3,7 @@ import { useLocation } from "react-router-dom";
 import BannerCarousel from "../components/BannerCarousel";
 import HomeHero from "../components/home/HomeHero";
 import HomeStats from "../components/home/HomeStats";
-import PoolSection from "../components/home/PoolSection";
-import ClassSizeSection from "../components/home/ClassSizeSection";
+import CombinedPoolSection from "../components/home/CombinedPoolSection";
 import HowItWorks from "../components/home/HowItWorks";
 import FacultySection from "../components/home/FacultySection";
 import TestimonialSection from "../components/home/TestimonialSection";
@@ -30,8 +29,7 @@ const LandingPage: React.FC = () => {
       <HomeHero onHowItWorks={() => howRef.current?.scrollIntoView({ behavior: "smooth" })} />
       <HomeStats />
       <BannerCarousel />
-      <PoolSection />
-      <ClassSizeSection />
+      <CombinedPoolSection />
       <HowItWorks ref={howRef} />
       <FacultySection />
       <TestimonialSection />
