@@ -1,8 +1,18 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Bear from "../components/ui/Bear";
 
 export default function UserNotFoundPage() {
   const navigate = useNavigate();
+
+  // Unknown URLs are served with 200 by the SPA, so tell search engines not to index them
+  useEffect(() => {
+    const meta = document.createElement("meta");
+    meta.name = "robots";
+    meta.content = "noindex, nofollow";
+    document.head.appendChild(meta);
+    return () => meta.remove();
+  }, []);
 
   return (
     <section className="relative overflow-hidden bg-ml-hero text-white min-h-[640px] flex items-center">

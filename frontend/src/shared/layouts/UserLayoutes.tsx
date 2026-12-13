@@ -2,11 +2,14 @@ import UserNavbar from "../../features/user/components/Navbar";
 import Footer from "../../features/user/components/Footer";
 import ScrollProgress from "../../features/user/components/ui/ScrollProgress";
 import { Outlet, ScrollRestoration } from "react-router-dom";
+import { Suspense } from "react";
 
 import { useBusinessInfo } from "../utils/useBusinessInfo";
+import { useRouteSeo } from "../seo/useRouteSeo";
 
 const UserLayout = () => {
   const { whatsappUrl } = useBusinessInfo();
+  useRouteSeo();
   return (
     // .ml-site scopes the redesign's fonts/colours to the user side only
     <div className="ml-site min-h-dvh flex flex-col">
@@ -16,7 +19,9 @@ const UserLayout = () => {
       <UserNavbar />
 
       <main className="flex-1">
-        <Outlet />
+        <Suspense fallback={null}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <Footer />

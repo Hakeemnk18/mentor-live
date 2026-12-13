@@ -12,13 +12,6 @@ const exploreLinks = [
   { label: "How it Works", to: "/#how-it-works" },
 ];
 
-const IceChunk = ({ w, h, o1, o2 }: { w: number; h: number; o1: number; o2: number }) => (
-  <svg width={w} height={h} viewBox="0 0 70 46" aria-hidden="true">
-    <polygon points="4,40 18,10 34,2 52,14 66,40" fill="#9CC2F2" opacity={o1} />
-    <polygon points="18,10 34,2 30,40 4,40" fill="#CFE3FF" opacity={o2} />
-  </svg>
-);
-
 const Footer: React.FC = () => {
   const business = useBusinessInfo();
   return (
@@ -29,18 +22,6 @@ const Footer: React.FC = () => {
       </svg>
 
       <SnowCanvas flakes={70} speed={0.7} />
-
-      {/* Floating ice chunks (desktop only) */}
-      <div className="hidden lg:block absolute left-[36%] top-[70px] pointer-events-none">
-        <div className="animate-ml-float" style={{ animationDuration: "9s" }}>
-          <IceChunk w={70} h={46} o1={0.35} o2={0.35} />
-        </div>
-      </div>
-      <div className="hidden lg:block absolute left-[52%] top-[170px] pointer-events-none">
-        <div className="animate-ml-float" style={{ animationDuration: "11s" }}>
-          <IceChunk w={42} h={28} o1={0.28} o2={0.3} />
-        </div>
-      </div>
 
       {/* Ice-shelf landscape + walking bear */}
       <div className="absolute inset-x-0 bottom-0 h-[clamp(150px,17vw,240px)] pointer-events-none" aria-hidden="true">
