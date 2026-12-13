@@ -24,7 +24,7 @@ export default function CombinedPoolSection() {
   const [size, setSize] = useState<(typeof SIZES)[number]>(3);
 
   return (
-    <section id="pool-learning" aria-labelledby="pool-learning-title" className="relative isolate overflow-hidden bg-ml-night text-white">
+    <section id="pool-learning" aria-labelledby="pool-learning-title" className="relative isolate mt-[clamp(40px,6vw,88px)] overflow-hidden bg-ml-night text-white">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgba(146,98,245,.42),transparent_62%)]" />
       <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-5 py-[clamp(56px,8vw,100px)] lg:grid lg:grid-cols-[0.94fr_1.06fr] lg:items-center lg:gap-12">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">

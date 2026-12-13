@@ -1,12 +1,16 @@
-/** Mentorlive public contact details — change them here and they update everywhere. */
-export const CONTACT_PHONE_DISPLAY = "+91 88480 11309";
-export const CONTACT_PHONE_TEL = "+918848011309";
+import type { BusinessInfo } from "../types/settings.types";
 
-/** WhatsApp number in international format without "+" (used for WhatsApp links). */
-export const WHATSAPP_NUMBER = "918848011309";
-export const WHATSAPP_URL = `https://api.whatsapp.com/send?phone=${WHATSAPP_NUMBER}`;
-
-export const CONTACT_EMAIL = "info@mentorlive.com";
+/**
+ * Fallback business details, used until the saved ones load (or if loading fails).
+ * The real values are edited in Admin → Settings; see useBusinessInfo.
+ */
+export const DEFAULT_BUSINESS_INFO: BusinessInfo = {
+  businessName: "Mentor Live",
+  phone: "+91 88480 11309",
+  whatsappNumber: "918848011309",
+  email: "info@mentorlive.com",
+  address: null,
+};
 
 /** Social profiles. Leave url as null until the profile exists — it shows as "Coming soon". */
 export type SocialNetwork = "instagram" | "youtube" | "facebook" | "x";

@@ -1,5 +1,6 @@
 import { registerAnalysisDependencies } from "./analysis.container.js";
 import { registerLeadDependencies } from "./lead.container.js";
+import { registerSettingsDependencies } from "./settings.container.js";
 import { registerBannerDependencies } from "./banner.container.js";
 import { registerBlogDependencies } from "./blog.container.js";
 import { registerBookingDependencies } from "./booking.container.js";
@@ -35,5 +36,6 @@ registerTestimonialDependencies();
 registerBlogDependencies();
 registerAnalysisDependencies();
 registerLeadDependencies();
+registerSettingsDependencies();
 
 export { container } from "tsyringe";

@@ -2,12 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import PageHero from "../ui/PageHero";
 import { ArrowRight, Check } from "../ui/Icons";
-import {
-  CONTACT_EMAIL,
-  CONTACT_PHONE_DISPLAY,
-  CONTACT_PHONE_TEL,
-  WHATSAPP_URL,
-} from "../../../../shared/constants/contact";
+import { useBusinessInfo } from "../../../../shared/utils/useBusinessInfo";
 
 export type LegalSection = {
   id: string;
@@ -41,6 +36,7 @@ export const LegalList: React.FC<{ items: React.ReactNode[] }> = ({ items }) => 
 /** Shared layout for the Privacy Policy and Terms of Service pages: easy to scan and read. */
 const LegalLayout: React.FC<LegalLayoutProps> = ({ title, intro, effectiveDate, summary, sections, other }) => {
   const [active, setActive] = useState(sections[0]?.id ?? "");
+  const business = useBusinessInfo();
 
   useEffect(() => {
     const previous = document.title;
@@ -149,13 +145,13 @@ const LegalLayout: React.FC<LegalLayoutProps> = ({ title, intro, effectiveDate, 
               <p className="m-0 mt-1.5 text-ml-soft text-[15px]">Mentor Live Support Team. We are happy to help.</p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <a
-                  href={`tel:${CONTACT_PHONE_TEL}`}
+                  href={`tel:${business.phoneTel}`}
                   className="inline-flex items-center h-11 px-5 rounded-full bg-ml-coral text-ml-deep font-extrabold text-[15px] hover:brightness-105 transition"
                 >
-                  Call {CONTACT_PHONE_DISPLAY}
+                  Call {business.phone}
                 </a>
                 <a
-                  href={WHATSAPP_URL}
+                  href={business.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 h-11 px-5 rounded-full border border-white/30 bg-white/10 font-bold text-[15px] hover:bg-white/20 transition-colors"
@@ -164,10 +160,10 @@ const LegalLayout: React.FC<LegalLayoutProps> = ({ title, intro, effectiveDate, 
                   WhatsApp
                 </a>
                 <a
-                  href={`mailto:${CONTACT_EMAIL}`}
+                  href={`mailto:${business.email}`}
                   className="inline-flex items-center h-11 px-5 rounded-full border border-white/30 bg-white/10 font-bold text-[15px] hover:bg-white/20 transition-colors break-all"
                 >
-                  {CONTACT_EMAIL}
+                  {business.email}
                 </a>
               </div>
             </div>

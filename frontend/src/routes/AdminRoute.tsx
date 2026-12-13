@@ -17,6 +17,7 @@ const BannersPage = lazy(() => import("../features/admin/pages/BannersPage"))
 const StudentsPage = lazy(() => import("../features/admin/pages/StudentsPage"))
 const UsersPage = lazy(() => import("../features/admin/pages/UsersPage"))
 const AdminDashboard = lazy(() => import("../features/admin/pages/AdminDashboard"))
+const SettingsPage = lazy(() => import("../features/admin/pages/SettingsPage"))
 const LoginPage = lazy(() => import("../features/auth/pages/LoginPage"))
 
 
@@ -161,6 +162,14 @@ const adminRoutes = [
         element: (
             <AdminBootstrap>
                 <LeadsPage />
+            </AdminBootstrap>
+        )
+    },
+    {
+        path: "settings",
+        element: (
+            <AdminBootstrap>
+                <SettingsPage />
             </AdminBootstrap>
         )
     },

@@ -1,5 +1,15 @@
 import LegalLayout, { LegalList, type LegalSection } from "../components/legal/LegalLayout";
-import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY } from "../../../shared/constants/contact";
+import { useBusinessInfo } from "../../../shared/utils/useBusinessInfo";
+
+/** "info@… or +91 …", from Admin → Settings */
+const ContactDetails = () => {
+  const { email, phone } = useBusinessInfo();
+  return (
+    <>
+      <b>{email}</b> or <b className="whitespace-nowrap">{phone}</b>
+    </>
+  );
+};
 
 /* Approved by the client. Change the text only after a new approval. */
 const EFFECTIVE_DATE = "1 December 2026";
@@ -91,8 +101,7 @@ const sections: LegalSection[] = [
     body: (
       <p className="m-0">
         You can ask us to see the information we hold about you, correct it, or delete it. You can also withdraw your
-        consent to be contacted at any time. To do this, contact us at <b>{CONTACT_EMAIL}</b> or{" "}
-        <b className="whitespace-nowrap">{CONTACT_PHONE_DISPLAY}</b>.
+        consent to be contacted at any time. To do this, contact us at <ContactDetails />.
       </p>
     ),
   },

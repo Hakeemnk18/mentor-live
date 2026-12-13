@@ -20,6 +20,7 @@ const ALL_NAV_ITEMS = [
   { label: "Students",     path: "/admin/students" },
   { label: "Users",        path: "/admin/users" },
   { label: "Leads",        path: "/admin/leads" },
+  { label: "Settings",     path: "/admin/settings" },
 ];
 
 const SALES_PERSON_PATHS = new Set(["/admin/bookings"]);
@@ -62,14 +63,14 @@ const AdminNavbar: React.FC = () => {
 
         {/* Brand - Added shrink-0 and min-w-max so it never squishes */}
         <Link to="/admin/dashboard" className="flex items-center gap-3 hover:opacity-80 transition-opacity shrink-0">
-          <BrandMark className="h-7 sm:h-8 lg:h-6 xl:h-8" />
-          <span className="hidden sm:inline-flex lg:hidden xl:inline-flex items-center h-6 px-2.5 rounded-full bg-[#F4F1FA] border border-[#E4DDF2] text-[11px] font-semibold uppercase tracking-wider text-[#6D35D9]">
+          <BrandMark className="h-7 sm:h-8" />
+          <span className="hidden sm:inline-flex xl:hidden 2xl:inline-flex items-center h-6 px-2.5 rounded-full bg-[#F4F1FA] border border-[#E4DDF2] text-[11px] font-semibold uppercase tracking-wider text-[#6D35D9]">
             Admin
           </span>
         </Link>
 
-        {/* Desktop Nav - Changed hidden md:flex to hidden lg:flex */}
-        <nav className="hidden lg:flex items-center gap-3 xl:gap-6 text-sm font-medium overflow-x-auto no-scrollbar pl-4">
+        {/* Desktop nav from 1280px; below that the menu button (13 links need the room) */}
+        <nav className="hidden xl:flex items-center gap-4 2xl:gap-6 text-sm font-medium overflow-x-auto no-scrollbar pl-4">
           {navItems.map((item) => (
             <NavLink
               key={item.path}
@@ -88,9 +89,9 @@ const AdminNavbar: React.FC = () => {
           </button>
         </nav>
 
-        {/* Mobile Toggle - Changed md:hidden to lg:hidden */}
+        {/* Menu button below 1280px */}
         <button
-          className="lg:hidden text-gray-800 shrink-0 ml-4"
+          className="xl:hidden text-gray-800 shrink-0 ml-4"
           onClick={() => setOpen(!open)}
           aria-label="Toggle menu"
         >
@@ -114,9 +115,9 @@ const AdminNavbar: React.FC = () => {
         </button>
       </div>
 
-      {/* Mobile Menu - Changed md:hidden to lg:hidden */}
+      {/* Dropdown menu below 1280px */}
       {open && (
-        <div className="lg:hidden border-t border-gray-200 bg-white px-4 py-4 absolute w-full shadow-md">
+        <div className="xl:hidden border-t border-gray-200 bg-white px-4 py-4 absolute w-full shadow-md max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <nav className="flex flex-col space-y-4 text-sm">
             {navItems.map((item) => (
               <NavLink

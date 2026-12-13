@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import BrandMark from "./ui/BrandMark";
-import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL, WHATSAPP_URL } from "../../../shared/constants/contact";
+import { useBusinessInfo } from "../../../shared/utils/useBusinessInfo";
 import { SocialIconLinks } from "./ui/SocialIcons";
 import Bear from "./ui/Bear";
 import SnowCanvas from "./ui/SnowCanvas";
@@ -20,6 +20,7 @@ const IceChunk = ({ w, h, o1, o2 }: { w: number; h: number; o1: number; o2: numb
 );
 
 const Footer: React.FC = () => {
+  const business = useBusinessInfo();
   return (
     <footer className="relative overflow-hidden bg-ml-night text-ml-soft">
       {/* Top wave out of the page background */}
@@ -89,11 +90,11 @@ const Footer: React.FC = () => {
             </div>
             <div className="flex flex-col gap-3">
               <span className="text-xs font-extrabold tracking-[0.16em] text-ml-peach">CONTACT</span>
-              <a href={`tel:${CONTACT_PHONE_TEL}`} className="font-extrabold text-lg text-white hover:text-ml-peach transition-colors">
-                {CONTACT_PHONE_DISPLAY}
+              <a href={`tel:${business.phoneTel}`} className="font-extrabold text-lg text-white hover:text-ml-peach transition-colors">
+                {business.phone}
               </a>
               <a
-                href={WHATSAPP_URL}
+                href={business.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 font-semibold text-[15px] text-ml-ice hover:text-white transition-colors"
@@ -101,9 +102,12 @@ const Footer: React.FC = () => {
                 <span className="w-2 h-2 rounded-full bg-[#25D366]" aria-hidden />
                 Chat on WhatsApp
               </a>
-              <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-[15px] text-ml-ice hover:text-white transition-colors">
-                {CONTACT_EMAIL}
+              <a href={`mailto:${business.email}`} className="font-semibold text-[15px] text-ml-ice hover:text-white transition-colors break-all">
+                {business.email}
               </a>
+              {business.address && (
+                <p className="m-0 max-w-[26ch] text-[14px] leading-snug text-ml-soft whitespace-pre-line">{business.address}</p>
+              )}
               <span className="mt-2 text-xs font-extrabold tracking-[0.16em] text-ml-peach">FOLLOW US</span>
               <SocialIconLinks />
             </div>
@@ -111,7 +115,7 @@ const Footer: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap gap-3 justify-between pt-[22px] border-t border-white/12 text-[13px] text-[#A99DC4]">
-          <span>© {new Date().getFullYear()} Mentor Live. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} {business.businessName}. All rights reserved.</span>
           <div className="flex gap-5">
             <Link to="/privacy-policy" className="text-[#A99DC4] hover:text-white transition-colors">Privacy Policy</Link>
             <Link to="/terms-of-service" className="text-[#A99DC4] hover:text-white transition-colors">Terms of Service</Link>

@@ -19,6 +19,7 @@ import registerBlogModule from "./modules/blog/blog.module.js";
 import registerAnalysisModule from "./modules/analysis/analysis.module.js";
 import registerLeadModule from "./modules/lead/lead.module.js";
 import registerShareModule from "./modules/share/share.module.js";
+import registerSettingsModule from "./modules/settings/settings.module.js";
 
 const PORT = env.PORT;
 
@@ -46,6 +47,7 @@ const startServer = async () => {
     registerAnalysisModule(expressApp);
     registerLeadModule(expressApp);
     registerShareModule(expressApp);
+    registerSettingsModule(expressApp);
 
     expressApp.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);
