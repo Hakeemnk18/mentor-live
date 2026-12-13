@@ -1,14 +1,17 @@
+import { lazy } from "react";
 import LandingPage from "../features/user/pages/LandingPage";
-import BookTutorPage from "../features/user/pages/BookTutorPage";
-import FacultyListingPage from "../features/user/pages/FacultyListingPage";
-import ChapterListingPage from "../features/user/pages/ChapterListingPage";
-import ChapterFacultyPage from "../features/user/pages/ChapterFacultyPage";
-import FacultyDetailsPage from "../features/user/pages/FacultyDetailsPage";
-import BlogsPage from "../features/user/pages/BlogsPage";
-import BlogDetailsPage from "../features/user/pages/BlogDetailsPage";
-import JoinPoolPage from "../features/user/pages/JoinPoolPage";
-import PrivacyPolicyPage from "../features/user/pages/PrivacyPolicyPage";
-import TermsOfServicePage from "../features/user/pages/TermsOfServicePage";
+
+// The home page stays eager (first paint); every other public page is split into its own chunk.
+const BookTutorPage = lazy(() => import("../features/user/pages/BookTutorPage"));
+const FacultyListingPage = lazy(() => import("../features/user/pages/FacultyListingPage"));
+const ChapterListingPage = lazy(() => import("../features/user/pages/ChapterListingPage"));
+const ChapterFacultyPage = lazy(() => import("../features/user/pages/ChapterFacultyPage"));
+const FacultyDetailsPage = lazy(() => import("../features/user/pages/FacultyDetailsPage"));
+const BlogsPage = lazy(() => import("../features/user/pages/BlogsPage"));
+const BlogDetailsPage = lazy(() => import("../features/user/pages/BlogDetailsPage"));
+const JoinPoolPage = lazy(() => import("../features/user/pages/JoinPoolPage"));
+const PrivacyPolicyPage = lazy(() => import("../features/user/pages/PrivacyPolicyPage"));
+const TermsOfServicePage = lazy(() => import("../features/user/pages/TermsOfServicePage"));
 
 const userRoutes = [
   {
@@ -32,6 +35,16 @@ const userRoutes = [
     element: <ChapterFacultyPage />,
   },
   {
+    path: "/faculty-details",
+    element: <FacultyDetailsPage />,
+  },
+  {
+    // Tutor details: the id is in the path, the class/syllabus/subject context in the query string
+    path: "/faculty/:id",
+    element: <FacultyDetailsPage />,
+  },
+  {
+    // Old link shape, kept so existing links and in-app navigation keep working
     path: "/faculty-details",
     element: <FacultyDetailsPage />,
   },

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight } from "./ui/Icons";
 import { initials, tintFor } from "./ui/tints";
+import { buildFacultyDetailsPath } from "../../../shared/utils/facultyDetailsLink";
 
 type FacultyCardProps = {
   id: string;
@@ -36,15 +37,8 @@ const FacultyCard: React.FC<FacultyCardProps> = ({
   const tint = tintFor(name);
 
   const handleClick = () => {
-    navigate("/faculty-details", {
-      state: {
-        facultyId: id,
-        ...(chapterId ? { chapterId } : {}),
-        syllabusId,
-        classId,
-        variantId,   // ← pass the selected subject variant so details page can scope slots
-      },
-    });
+    // Context goes in the URL so the details page can be opened, refreshed or shared
+    navigate(buildFacultyDetailsPath(id, { chapterId, syllabusId, classId, variantId }));
   };
 
   return (

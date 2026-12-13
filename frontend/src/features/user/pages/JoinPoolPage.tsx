@@ -1,6 +1,7 @@
 import { usePageTitle } from "../../../shared/utils/usePageTitle";
 import { useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { buildFacultyDetailsPath } from "../../../shared/utils/facultyDetailsLink";
 import { useQuery } from "@tanstack/react-query";
 import { getPoolShareSummary } from "../../../api/share.api";
 import Bear from "../components/ui/Bear";
@@ -28,16 +29,15 @@ const JoinPoolPage = () => {
 
   useEffect(() => {
     if (!open || !data) return;
-    navigate("/faculty-details", {
-      replace: true,
-      state: {
-        facultyId: data.facultyId,
+    navigate(
+      buildFacultyDetailsPath(data.facultyId, {
         variantId: data.variantId,
         classId: data.classId,
         syllabusId: data.syllabusId,
         joinSlotId: data.slotId,
-      },
-    });
+      }),
+      { replace: true },
+    );
   }, [open, data, navigate]);
 
   if (isLoading || open) {
@@ -70,10 +70,14 @@ const JoinPoolPage = () => {
             <button
               type="button"
               onClick={() =>
-                navigate("/faculty-details", {
-                  replace: true,
-                  state: { facultyId: data.facultyId, variantId: data.variantId, classId: data.classId, syllabusId: data.syllabusId },
-                })
+                navigate(
+                  buildFacultyDetailsPath(data.facultyId, {
+                    variantId: data.variantId,
+                    classId: data.classId,
+                    syllabusId: data.syllabusId,
+                  }),
+                  { replace: true },
+                )
               }
               className={`${btn} bg-ml-coral text-ml-deep cursor-pointer`}
             >

@@ -258,6 +258,8 @@ export const ResponseMessages = {
   BANNER_DELETED: "Banner deleted successfully",
   BANNER_PRIORITY_ALREADY_EXISTS: "Banner with this priority already exist",
 
+  BUSINESS_INFO_UPDATED: "Business details updated",
+
   TESTIMONIAL_NOT_FOUND: "Testimonial not found",
   TESTIMONIAL_AUTHOR_INVALID: "Testimonial author is invalid",
   TESTIMONIAL_DESIGNATION_INVALID: "Testimonial designation is invalid",

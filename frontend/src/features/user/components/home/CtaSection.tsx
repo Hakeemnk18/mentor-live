@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 import Reveal from "../ui/Reveal";
-import { CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL } from "../../../../shared/constants/contact";
+import { useBusinessInfo } from "../../../../shared/utils/useBusinessInfo";
 import Bear from "../ui/Bear";
 
-const CtaSection: React.FC = () => (
+const CtaSection: React.FC = () => {
+  const business = useBusinessInfo();
+  return (
   <section className="max-w-[1200px] mx-auto px-5 py-[clamp(72px,9vw,120px)]">
     <Reveal variant="zoom">
       <div className="relative rounded-[40px] bg-ml-plum text-white overflow-hidden p-[clamp(32px,5vw,64px)] flex flex-wrap gap-6 items-center">
@@ -29,11 +31,11 @@ const CtaSection: React.FC = () => (
               Book a Tutor
             </Link>
             <a
-              href={`tel:${CONTACT_PHONE_TEL}`}
+              href={`tel:${business.phoneTel}`}
               className="flex flex-col px-[18px] py-2 rounded-[18px] bg-white text-ml-deep transition-transform hover:-translate-y-[3px] hover:text-ml-deep"
             >
               <span className="text-[11px] font-bold text-ml-muted">For More Details:</span>
-              <span className="font-extrabold text-lg tracking-[0.01em]">{CONTACT_PHONE_DISPLAY}</span>
+              <span className="font-extrabold text-lg tracking-[0.01em]">{business.phone}</span>
             </a>
           </div>
         </Reveal>
@@ -45,6 +47,7 @@ const CtaSection: React.FC = () => (
       </div>
     </Reveal>
   </section>
-);
+  );
+};
 
 export default CtaSection;

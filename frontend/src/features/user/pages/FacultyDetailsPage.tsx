@@ -1,6 +1,6 @@
 import { usePageTitle } from "../../../shared/utils/usePageTitle";
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   getFacultyPublicProfile,
@@ -78,14 +78,12 @@ const formatTime = (time: string) => {
 const FacultyDetailsPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const {
-    facultyId = "",
-    chapterId,
-    syllabusId = "",
-    classId = "",
-    variantId: initialVariantId = "",
-    joinSlotId,
-  } = (location.state ?? {}) as {
+  const { id: routeFacultyId } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
+
+  // New links: /faculty/:id?classId=…&syllabusId=…&variantId=…
+  // Old links (/faculty-details) still pass the same values in location.state, so both work.
+  const state = (location.state ?? {}) as {
     facultyId?: string;
     chapterId?: string;
     syllabusId?: string;
@@ -94,6 +92,12 @@ const FacultyDetailsPage = () => {
     /** set when arriving from a friend's invite link: open the booking form for this pool */
     joinSlotId?: string;
   };
+  const facultyId = routeFacultyId ?? state.facultyId ?? "";
+  const chapterId = searchParams.get("chapterId") ?? state.chapterId ?? undefined;
+  const syllabusId = searchParams.get("syllabusId") ?? state.syllabusId ?? "";
+  const classId = searchParams.get("classId") ?? state.classId ?? "";
+  const initialVariantId = searchParams.get("variantId") ?? state.variantId ?? "";
+  const joinSlotId = searchParams.get("joinSlotId") ?? state.joinSlotId ?? undefined;
 
   const isChapterMode = !!chapterId;
 
