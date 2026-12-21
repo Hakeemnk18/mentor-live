@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import mongoose from "mongoose";
+import { publicFacultyFilter } from "../../faculty/infrastructure/faculty.public.filter.js";
 import { CustomError } from "../../../core/errors/custom.error.js";
 import { ResponseMessages } from "../../../core/constants/response.message.js";
 import { HttpStatusCode } from "../../../core/constants/http.status.codes.js";
@@ -153,11 +154,12 @@ export class CreateBookingUseCase implements ICreateBookingUseCase {
         const reqVariantId = booking.subjectVariantId!;
 
         /* Faculty must exist and teach this variant */
-        const faculty = await this._facultyRepository.findFacultyByQuery({
-          _id: booking.facultyId,
-          isDeleted: false,
-          "subjectOffering.variantId": reqVariantId,
-        });
+        const faculty = await this._facultyRepository.findFacultyByQuery(
+          publicFacultyFilter({
+            _id: booking.facultyId,
+            "subjectOffering.variantId": reqVariantId,
+          }),
+        );
         if (!faculty || faculty.isDeleted) {
           throw new CustomError(ResponseMessages.FACULTY_NOT_FOUND, HttpStatusCode.NOT_FOUND);
         }
@@ -196,11 +198,12 @@ export class CreateBookingUseCase implements ICreateBookingUseCase {
        *  CHAPTER MODE — unchanged logic
        * ═══════════════════════════════════════════════ */
       if (booking.mode === "chapter") {
-        const faculty = await this._facultyRepository.findFacultyByQuery({
-          "chapterSlots.chapter": booking.chapterId,
-          _id: booking.facultyId,
-          isDeleted: false,
-        });
+        const faculty = await this._facultyRepository.findFacultyByQuery(
+          publicFacultyFilter({
+            "chapterSlots.chapter": booking.chapterId,
+            _id: booking.facultyId,
+          }),
+        );
         if (!faculty || faculty.isDeleted) {
           throw new CustomError(ResponseMessages.FACULTY_NOT_FOUND, HttpStatusCode.NOT_FOUND);
         }

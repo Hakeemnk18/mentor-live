@@ -47,6 +47,7 @@ export class FacultyMapper {
 
       isDeleted: facultyModelData.isDeleted,
       isFeatured: facultyModelData.isFeatured ?? false,
+      status: facultyModelData.status ?? "approved",
     });
   }
 
@@ -73,6 +74,7 @@ export class FacultyMapper {
       })),
       isDeleted: facultyEntity.isDeleted,
       isFeatured: facultyEntity.isFeatured,
+      status: facultyEntity.status,
     };
   }
 

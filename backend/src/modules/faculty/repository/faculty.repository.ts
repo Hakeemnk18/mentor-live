@@ -5,6 +5,7 @@ import { CustomError } from "../../../core/errors/custom.error.js";
 import type { AcademicListFiltersBase } from "../../../core/shared/type/find.all.with.filters.js";
 import { Faculty } from "../entities/faculty.entity.js";
 import { FacultyModel } from "../infrastructure/faculty.schema.js";
+import { publicFacultyFilter } from "../infrastructure/faculty.public.filter.js";
 import { FacultySlotModel } from "../../faculty-slot/infrastructure/faculty.slot.schema.js";
 import { FacultySlotMapper } from "../../faculty-slot/mapper/faculty.slot.mapper.js";
 import { FacultyMapper } from "../mapper/faculty.mapper.js";
@@ -279,9 +280,7 @@ export class FacultyRepository implements IFacultyRepository {
     const { chapterId, page, limit, search, sort } = dto;
 
     const skip = (page - 1) * limit;
-    const filter: Record<string, any> = {
-      isDeleted: false,
-    };
+    const filter: Record<string, any> = publicFacultyFilter();
 
     if (search) {
       filter.name = { $regex: search, $options: "i" };
@@ -314,7 +313,7 @@ export class FacultyRepository implements IFacultyRepository {
     const documents = await FacultyModel.aggregate([
       {
         $match: {
-          isDeleted: false,
+          ...publicFacultyFilter(),
           ...(search && {
             name: { $regex: search, $options: "i" },
           }),
@@ -393,10 +392,7 @@ export class FacultyRepository implements IFacultyRepository {
   ): Promise<FacultyDetailsViewForUser | null> {
     const documents = await FacultyModel.aggregate([
       {
-        $match: {
-          isDeleted: false,
-          _id: new ObjectId(facultyId),
-        },
+        $match: publicFacultyFilter({ _id: new ObjectId(facultyId) }),
       },
       { $unwind: "$chapterSlots" },
       {
@@ -459,10 +455,9 @@ export class FacultyRepository implements IFacultyRepository {
   ): Promise<FacultyDetailsViewForUser | null> {
     /* Two separate queries — Faculty for profile, FacultySlot for slot data */
     const [faculty, slot] = await Promise.all([
-      FacultyModel.findOne({
-        _id: new ObjectId(facultyId),
-        isDeleted: false,
-      }).lean(),
+      FacultyModel.findOne(
+        publicFacultyFilter({ _id: new ObjectId(facultyId) }),
+      ).lean(),
       FacultySlotModel.findById(slotId)
         .populate({ path: "pool", select: "_id" })
         .lean() as any,
@@ -487,10 +482,9 @@ export class FacultyRepository implements IFacultyRepository {
     variantId: string,
   ): Promise<FacultyDetailsViewForUser | null> {
     const [faculty, slot] = await Promise.all([
-      FacultyModel.findOne({
-        _id: new ObjectId(facultyId),
-        isDeleted: false,
-      }).lean(),
+      FacultyModel.findOne(
+        publicFacultyFilter({ _id: new ObjectId(facultyId) }),
+      ).lean(),
       /* earliest available slot of the week (Mon → Sun, then by time) */
       FacultySlotModel.find({
         facultyId: new ObjectId(facultyId),
@@ -528,7 +522,7 @@ export class FacultyRepository implements IFacultyRepository {
     if (!Types.ObjectId.isValid(id)) return null;
 
     const pipeline: any[] = [
-      { $match: { _id: new ObjectId(id), isDeleted: false } },
+      { $match: publicFacultyFilter({ _id: new ObjectId(id) }) },
       { $unwind: "$subjectOffering" },
       {
         $lookup: {
@@ -631,7 +625,7 @@ export class FacultyRepository implements IFacultyRepository {
     chapterId: string,
   ): Promise<ChapterSlotProps | null> {
     const faculty = await FacultyModel.findOne(
-      { _id: facultyId, isDeleted: false },
+      publicFacultyFilter({ _id: facultyId }),
       {
         chapterSlots: {
           $elemMatch: {
@@ -677,8 +671,7 @@ export class FacultyRepository implements IFacultyRepository {
   ): Promise<void> {
     const result = await FacultyModel.updateOne(
       {
-        _id: facultyId,
-        isDeleted: false,
+        ...publicFacultyFilter({ _id: facultyId }),
         /*
          * Atomic capacity check: only match if the target chapter slot exists,
          * is available, AND still has room in its pool. Doing this inside the
@@ -886,10 +879,7 @@ export class FacultyRepository implements IFacultyRepository {
   /* ─── Featured faculty ──────────────────────────────────────────────── */
 
   async countFeatured(excludeId?: string): Promise<number> {
-    const filter: Record<string, any> = {
-      isFeatured: true,
-      isDeleted: false,
-    };
+    const filter: Record<string, any> = publicFacultyFilter({ isFeatured: true });
 
     if (excludeId) {
       filter._id = { $ne: new Types.ObjectId(excludeId) };
@@ -899,10 +889,7 @@ export class FacultyRepository implements IFacultyRepository {
   }
 
   async findFeatured(limit: number): Promise<FeaturedFacultyView[]> {
-    const documents = await FacultyModel.find({
-      isFeatured: true,
-      isDeleted: false,
-    })
+    const documents = await FacultyModel.find(publicFacultyFilter({ isFeatured: true }))
       .select("_id name qualifications description image")
       .sort({ updatedAt: -1 })
       .limit(limit)

@@ -1,4 +1,5 @@
 import Types from "mongoose";
+import type { FacultyStatus } from "../infrastructure/faculty.public.filter.js";
 import type {
   IdNameView,
   IdOnlyView,
@@ -35,6 +36,8 @@ export interface FacultyProps {
   chapterSlots: ChapterSlotProps[];
   isDeleted: boolean;
   isFeatured: boolean;
+  /** Defaults to "approved" when omitted (admin-created faculty). */
+  status?: FacultyStatus;
 }
 
 export type FacultyChapterSlotView = Omit<

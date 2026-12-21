@@ -2,6 +2,7 @@ import { HttpStatusCode } from "../../../core/constants/http.status.codes.js";
 import { ResponseMessages } from "../../../core/constants/response.message.js";
 import { CustomError } from "../../../core/errors/custom.error.js";
 import type { ImageValue } from "../../../core/shared/type/image.type.js";
+import { FACULTY_STATUS, type FacultyStatus } from "../infrastructure/faculty.public.filter.js";
 import type {
   ChapterSlotProps,
   FacultyProps,
@@ -19,6 +20,7 @@ export class Faculty {
   public readonly chapterSlots: ChapterSlotProps[];
   public readonly isDeleted: boolean;
   public readonly isFeatured: boolean;
+  public readonly status: FacultyStatus;
 
   constructor(props: FacultyProps) {
     this.id = props.id;
@@ -31,12 +33,18 @@ export class Faculty {
     this.chapterSlots = props.chapterSlots;
     this.isDeleted = props.isDeleted;
     this.isFeatured = props.isFeatured;
+    this.status = props.status ?? FACULTY_STATUS.APPROVED;
   }
 
   /* ---------- Status ---------- */
 
   isActive(): boolean {
     return !this.isDeleted;
+  }
+
+  /** Visible on the website and bookable. Mirrors publicFacultyFilter(). */
+  isPublic(): boolean {
+    return !this.isDeleted && this.status !== FACULTY_STATUS.PENDING && this.status !== FACULTY_STATUS.REJECTED;
   }
 
   markAsDeleted(): Faculty {

@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { FacultySlotModel } from "../faculty-slot/infrastructure/faculty.slot.schema.js";
 import { FacultyModel } from "../faculty/infrastructure/faculty.schema.js";
+import { publicFacultyFilter } from "../faculty/infrastructure/faculty.public.filter.js";
 import { SubjectVariantModel } from "../subject-variant/infrastructure/subject.variant.schema.js";
 import { SubjectModel } from "../subject/infrastructure/subject.schema.js";
 import { ClassModel } from "../class/infrastructure/class.schema.js";
@@ -38,7 +39,7 @@ export async function getPoolShareSummary(slotId: string): Promise<PoolShareSumm
   if (!slot) return null;
 
   const [faculty, variant] = await Promise.all([
-    FacultyModel.findOne({ _id: slot.facultyId, isDeleted: { $ne: true } }).select("name image").lean(),
+    FacultyModel.findOne(publicFacultyFilter({ _id: slot.facultyId })).select("name image").lean(),
     SubjectVariantModel.findOne({ _id: slot.variantId, isDeleted: { $ne: true } }).select("subject class syllabus").lean(),
   ]);
   if (!faculty || !variant) return null;

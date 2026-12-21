@@ -22,6 +22,11 @@ export interface IFaculty extends Document {
   }[];
   isDeleted: boolean;
   isFeatured: boolean;
+  status: "pending" | "approved" | "rejected";
+  submittedAt?: Date;
+  reviewedAt?: Date;
+  reviewedBy?: Types.ObjectId;
+  rejectionReason?: string;
 }
 
 const facultySchema = new Schema<IFaculty>(
@@ -124,6 +129,19 @@ const facultySchema = new Schema<IFaculty>(
       default: false,
       index: true,
     },
+
+    /* Review status. Admin-created faculty are approved on creation; self sign-ups start as pending. */
+    status: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: "approved",
+      index: true,
+    },
+
+    submittedAt: { type: Date },
+    reviewedAt: { type: Date },
+    reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    rejectionReason: { type: String, trim: true },
   },
   {
     timestamps: true,
