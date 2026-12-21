@@ -25,6 +25,12 @@ export interface SubjectOfferingItem {
   price: number;
 }
 
+/** A fee change a tutor asked for, waiting for admin approval. */
+export interface PendingFeeChange {
+  prices: SubjectOfferingItem[];
+  submittedAt: Date;
+}
+
 export interface FacultyProps {
   id: string | null;
   name: string;
@@ -45,6 +51,8 @@ export interface FacultyProps {
   contactEmail?: string | null;
   contactPhone?: string | null;
   previousRequestId?: string | null;
+  pendingFees?: PendingFeeChange | null;
+  feeChangeRejectionReason?: string | null;
 }
 
 /** One row of the admin "Faculty requests" tab. */

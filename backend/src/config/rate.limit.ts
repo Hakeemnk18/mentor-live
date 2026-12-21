@@ -37,3 +37,18 @@ export const facultyApplicationLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
+
+/**
+ * Tutor login and set-password. Per device/IP, so a password cannot be guessed endlessly.
+ * Override with FACULTY_LOGIN_RATE_LIMIT_MAX / FACULTY_LOGIN_RATE_LIMIT_WINDOW_MS.
+ */
+export const facultyLoginLimiter = rateLimit({
+  windowMs: Number(process.env.FACULTY_LOGIN_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
+  max: Number(process.env.FACULTY_LOGIN_RATE_LIMIT_MAX) || 10,
+  message: {
+    success: false,
+    message: "Too many login attempts. Please wait a few minutes and try again.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});

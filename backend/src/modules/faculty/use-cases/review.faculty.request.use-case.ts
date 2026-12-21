@@ -7,6 +7,7 @@ import type { IFacultyRepository } from "../repository/faculty.repository.interf
 import type { Faculty } from "../entities/faculty.entity.js";
 import { facultyApprovedEmail, facultyRejectedEmail } from "../utils/faculty.review.email.js";
 import type { IReviewFacultyRequestUseCase } from "./interfaces/review.faculty.request.use-case.interface.js";
+import { FacultyAccountService, frontendBase } from "../services/faculty.account.service.js";
 
 /**
  * Admin accepts or rejects a sign-up request. The rules (only a pending request can be
@@ -20,14 +21,21 @@ export class ReviewFacultyRequestUseCase implements IReviewFacultyRequestUseCase
 
     @inject("IEmailService")
     private readonly _emailService: IEmailService,
+
+    @inject(FacultyAccountService)
+    private readonly _accountService: FacultyAccountService,
   ) {}
 
   async approve(facultyId: string, reviewerId: string): Promise<void> {
     const faculty = await this.loadOrFail(facultyId);
     const approved = faculty.approve(reviewerId, new Date());
+    // Creates the tutor login first, so an email clash stops the approval before anything is saved
+    const setPasswordUrl = approved.contactEmail
+      ? await this._accountService.createSetPasswordLink(approved)
+      : null;
     await this._facultyRepository.save(approved);
 
-    const mail = facultyApprovedEmail(approved.name);
+    const mail = facultyApprovedEmail(approved.name, setPasswordUrl);
     await this.notify(approved, mail.subject, mail.text);
   }
 
@@ -36,7 +44,7 @@ export class ReviewFacultyRequestUseCase implements IReviewFacultyRequestUseCase
     const rejected = faculty.reject(reviewerId, reason, new Date());
     await this._facultyRepository.save(rejected);
 
-    const mail = facultyRejectedEmail(rejected.name, reason);
+    const mail = facultyRejectedEmail(rejected.name, reason, `${frontendBase()}/join-as-faculty`);
     await this.notify(rejected, mail.subject, mail.text);
   }
 

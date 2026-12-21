@@ -56,6 +56,16 @@ export class FacultyMapper {
       contactEmail: facultyModelData.contactEmail ?? null,
       contactPhone: facultyModelData.contactPhone ?? null,
       previousRequestId: facultyModelData.previousRequestId ? facultyModelData.previousRequestId.toString() : null,
+      pendingFees: facultyModelData.pendingFees?.prices?.length
+        ? {
+            prices: facultyModelData.pendingFees.prices.map((p: any) => ({
+              variantId: p.variantId?.toString() ?? p.variantId,
+              price: p.price,
+            })),
+            submittedAt: facultyModelData.pendingFees.submittedAt,
+          }
+        : null,
+      feeChangeRejectionReason: facultyModelData.feeChangeRejectionReason ?? null,
     });
   }
 
@@ -90,6 +100,13 @@ export class FacultyMapper {
       contactEmail: facultyEntity.contactEmail,
       contactPhone: facultyEntity.contactPhone,
       previousRequestId: facultyEntity.previousRequestId,
+      pendingFees: facultyEntity.pendingFees
+        ? {
+            prices: facultyEntity.pendingFees.prices.map((p) => ({ variantId: p.variantId, price: p.price })),
+            submittedAt: facultyEntity.pendingFees.submittedAt,
+          }
+        : null,
+      feeChangeRejectionReason: facultyEntity.feeChangeRejectionReason,
     };
   }
 

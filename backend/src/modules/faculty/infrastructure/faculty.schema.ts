@@ -30,6 +30,8 @@ export interface IFaculty extends Document {
   contactEmail?: string;
   contactPhone?: string;
   previousRequestId?: Types.ObjectId;
+  pendingFees?: { prices: { variantId: Types.ObjectId; price: number }[]; submittedAt: Date } | null;
+  feeChangeRejectionReason?: string | null;
 }
 
 const facultySchema = new Schema<IFaculty>(
@@ -145,6 +147,19 @@ const facultySchema = new Schema<IFaculty>(
     reviewedAt: { type: Date },
     reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
     rejectionReason: { type: String, trim: true },
+
+    /* Fee changes from the tutor, live only after admin approves them */
+    pendingFees: {
+      type: new Schema(
+        {
+          prices: [{ variantId: { type: Schema.Types.ObjectId, ref: "SubjectVariant" }, price: Number, _id: false }],
+          submittedAt: Date,
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
+    feeChangeRejectionReason: { type: String, trim: true, default: null },
 
     /* Contact details from a self sign-up. Never shown on the public site. */
     contactEmail: { type: String, trim: true, lowercase: true },

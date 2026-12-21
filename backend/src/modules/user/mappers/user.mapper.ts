@@ -23,6 +23,9 @@ export class UserMapper {
       isBlocked: userModelData.isBlocked,
       isVerified: userModelData.isVerified,
       tokenVersion: userModelData.tokenVersion,
+      facultyId: userModelData.facultyId ? userModelData.facultyId.toString() : null,
+      passwordSetTokenHash: userModelData.passwordSetTokenHash ?? null,
+      passwordSetTokenExpiresAt: userModelData.passwordSetTokenExpiresAt ?? null,
     });
   }
 
@@ -36,6 +39,9 @@ export class UserMapper {
       role: userEntity.role,
       googleId: userEntity.googleId,
       isBlocked: userEntity.isBlocked,
+      facultyId: userEntity.facultyId,
+      passwordSetTokenHash: userEntity.passwordSetTokenHash,
+      passwordSetTokenExpiresAt: userEntity.passwordSetTokenExpiresAt,
     };
   }
 }

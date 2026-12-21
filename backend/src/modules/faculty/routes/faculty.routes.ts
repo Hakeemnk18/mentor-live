@@ -4,7 +4,9 @@ import { Authenticate } from "../../../infrastructure/middileware/auth.middlewar
 import { authorizeRoles } from "../../../infrastructure/middileware/role.middleware.js";
 import { FacultyController } from "../controller/faculty.controller.js";
 import { FacultyApplicationController } from "../controller/faculty.application.controller.js";
-import { facultyApplicationLimiter } from "../../../config/rate.limit.js";
+import { facultyApplicationLimiter, facultyLoginLimiter } from "../../../config/rate.limit.js";
+import { FacultyAccountController } from "../controller/faculty.account.controller.js";
+import { FeeChangeController } from "../controller/faculty.fee.change.controller.js";
 
 
 
@@ -28,6 +30,52 @@ router.post('/applications/code/verify', facultyApplicationLimiter,
 
 router.post('/applications', facultyApplicationLimiter,
   (req, res) => applicationController.submit(req, res)
+)
+
+// tutor login and first-time password (public, rate limited per device)
+const accountController = container.resolve(FacultyAccountController);
+
+router.post('/account/login', facultyLoginLimiter,
+  (req, res) => accountController.login(req, res)
+)
+
+router.post('/account/set-password', facultyLoginLimiter,
+  (req, res) => accountController.setPassword(req, res)
+)
+
+// tutor: own profile (logged in with the faculty role)
+router.get('/me',
+  authenticate.authenticate,
+  authorizeRoles("faculty"),
+  (req, res) => accountController.myProfile(req, res)
+)
+
+// tutor: edit own profile (text and photo now, fees wait for admin)
+router.put('/me',
+  authenticate.authenticate,
+  authorizeRoles("faculty"),
+  (req, res) => accountController.updateMyProfile(req, res)
+)
+
+// admin: tutor fee changes waiting for a decision (before /:id)
+const feeChangeController = container.resolve(FeeChangeController);
+
+router.get('/fee-changes',
+  authenticate.authenticate,
+  authorizeRoles("admin"),
+  (req, res) => feeChangeController.list(req, res)
+)
+
+router.patch('/fee-changes/:id/approve',
+  authenticate.authenticate,
+  authorizeRoles("admin"),
+  (req, res) => feeChangeController.approve(req, res)
+)
+
+router.patch('/fee-changes/:id/reject',
+  authenticate.authenticate,
+  authorizeRoles("admin"),
+  (req, res) => feeChangeController.reject(req, res)
 )
 
 // create faculty

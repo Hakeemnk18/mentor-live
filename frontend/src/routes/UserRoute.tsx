@@ -13,6 +13,9 @@ const JoinPoolPage = lazy(() => import("../features/user/pages/JoinPoolPage"));
 const PrivacyPolicyPage = lazy(() => import("../features/user/pages/PrivacyPolicyPage"));
 const TermsOfServicePage = lazy(() => import("../features/user/pages/TermsOfServicePage"));
 const JoinAsFacultyPage = lazy(() => import("../features/faculty-form/pages/JoinAsFacultyPage"));
+const FacultyLoginPage = lazy(() => import("../features/faculty-account/pages/FacultyLoginPage"));
+const SetPasswordPage = lazy(() => import("../features/faculty-account/pages/SetPasswordPage"));
+const ManageProfilePage = lazy(() => import("../features/faculty-account/pages/ManageProfilePage"));
 
 const userRoutes = [
   {
@@ -73,6 +76,18 @@ const userRoutes = [
   {
     path: "/join-as-faculty",
     element: <JoinAsFacultyPage />,
+  },
+  {
+    path: "/faculty-login",
+    element: <FacultyLoginPage />,
+  },
+  {
+    path: "/set-password/:token",
+    element: <SetPasswordPage />,
+  },
+  {
+    path: "/manage-profile",
+    element: <ManageProfilePage />,
   },
 ];
 

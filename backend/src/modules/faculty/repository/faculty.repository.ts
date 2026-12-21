@@ -48,6 +48,16 @@ export class FacultyRepository implements IFacultyRepository {
     return domainFaculty;
   }
 
+  async findPendingFeeChanges(): Promise<Faculty[]> {
+    const docs = await FacultyModel.find({
+      isDeleted: false,
+      "pendingFees.prices.0": { $exists: true },
+    }).lean();
+    return docs
+      .map((doc) => FacultyMapper.toDomain(doc))
+      .filter((f): f is Faculty => f !== null);
+  }
+
   async findById(id: string): Promise<Faculty | null> {
     const foundDocument = await FacultyModel.findOne({ _id: id }).lean();
     return FacultyMapper.toDomain(foundDocument);

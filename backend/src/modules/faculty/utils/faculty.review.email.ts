@@ -1,18 +1,39 @@
 /** Emails sent to a tutor when admin reviews their sign-up request. Plain text. */
 
-export const facultyApprovedEmail = (name: string) => ({
+export const facultyApprovedEmail = (name: string, setPasswordUrl: string | null) => ({
   subject: "Your Mentor Live profile is approved",
-  text:
-    `Hi ${name},\n\n` +
-    `Your tutor profile has been approved and is now live on Mentor Live.\n\n` +
-    `Thank you for joining us.\n\nMentor Live`,
+  text: setPasswordUrl
+    ? `Hi ${name},\n\n` +
+      `Your tutor profile has been approved.\n\n` +
+      `Set your password to log in and manage your profile. The link works for 24 hours and only once:\n` +
+      `${setPasswordUrl}\n\n` +
+      `Thank you for joining us.\n\nMentor Live`
+    : `Hi ${name},\n\n` +
+      `Your tutor profile has been approved and is now live on Mentor Live.\n\n` +
+      `Thank you for joining us.\n\nMentor Live`,
 });
 
-export const facultyRejectedEmail = (name: string, reason: string) => ({
+export const feeChangeApprovedEmail = (name: string) => ({
+  subject: "Your Mentor Live fee change is approved",
+  text:
+    `Hi ${name},\n\n` +
+    `The fee change you asked for has been approved and is now live.\n\n` +
+    `Mentor Live`,
+});
+
+export const feeChangeRejectedEmail = (name: string, reason: string) => ({
+  subject: "Your Mentor Live fee change was not approved",
+  text:
+    `Hi ${name},\n\n` +
+    `We could not approve the fee change you asked for. Your current fees stay as they are.\n\n` +
+    `Reason: ${reason}\n\nMentor Live`,
+});
+
+export const facultyRejectedEmail = (name: string, reason: string, applyUrl: string) => ({
   subject: "Your Mentor Live application needs changes",
   text:
     `Hi ${name},\n\n` +
     `Thank you for applying to teach on Mentor Live. We could not approve your profile yet.\n\n` +
     `Reason: ${reason}\n\n` +
-    `Please correct the details and apply again.\n\nMentor Live`,
+    `Please correct the details and apply again here:\n${applyUrl}\n\nMentor Live`,
 });

@@ -7,6 +7,7 @@ import { AdminTable } from "../components/AdminTable";
 import type { Column } from "../components/AdminTable";
 import { AdminPageActions } from "../components/AdminPageActions";
 import ConfirmModal from "../components/ConfirmModal";
+import FeeChangesPanel from "../components/FeeChangesPanel";
 import {
   AdminBadge,
   AdminButton,
@@ -201,6 +202,8 @@ export default function FacultyRequestsPage() {
   return (
     <AdminPageContainer>
       <AdminPageActions title="Faculty requests" actions={[]} />
+
+      <FeeChangesPanel />
 
       <div className="mb-4">
         <AdminTabs<TabValue>

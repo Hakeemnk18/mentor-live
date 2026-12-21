@@ -1,5 +1,5 @@
 import { Schema, model, Document } from "mongoose"; 
-export type UserRole = "admin" | "user" | "salesPerson";
+export type UserRole = "admin" | "user" | "salesPerson" | "faculty";
 
 export interface IUser extends Document{
   name: string;
@@ -12,6 +12,11 @@ export interface IUser extends Document{
 
   isVerified?: boolean;
   googleId?: string;
+  /** faculty role: the faculty profile this login belongs to */
+  facultyId?: string | null;
+  /** SHA-256 of the one-time "set password" link token; cleared once used */
+  passwordSetTokenHash?: string | null;
+  passwordSetTokenExpiresAt?: Date | null;
 }
 
 const userSchema = new Schema<IUser>(
@@ -40,7 +45,7 @@ const userSchema = new Schema<IUser>(
 
     role: {
       type: String,
-      enum: ["admin", "user", "salesPerson"],
+      enum: ["admin", "user", "salesPerson", "faculty"],
       default: "user",
       index: true,
     },
@@ -54,6 +59,24 @@ const userSchema = new Schema<IUser>(
       type: String,
       index: true,
       sparse: true, 
+    },
+
+    facultyId: {
+      type: Schema.Types.ObjectId,
+      ref: "Faculty",
+      default: null,
+      index: true,
+    },
+
+    passwordSetTokenHash: {
+      type: String,
+      default: null,
+      index: true,
+    },
+
+    passwordSetTokenExpiresAt: {
+      type: Date,
+      default: null,
     },
 
     tokenVersion: {

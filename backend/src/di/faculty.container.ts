@@ -42,6 +42,19 @@ import { ReviewFacultyRequestUseCase } from "../modules/faculty/use-cases/review
 import type { ISubmitFacultyApplicationUseCase } from "../modules/faculty/use-cases/interfaces/submit.faculty.application.use-case.interface.js";
 import { SubmitFacultyApplicationUseCase } from "../modules/faculty/use-cases/submit.faculty.application.use-case.js";
 
+import type { ISetFacultyPasswordUseCase } from "../modules/faculty/use-cases/interfaces/set.faculty.password.use-case.interface.js";
+import { SetFacultyPasswordUseCase } from "../modules/faculty/use-cases/set.faculty.password.use-case.js";
+import type { IFacultyLoginUseCase } from "../modules/faculty/use-cases/interfaces/faculty.login.use-case.interface.js";
+import { FacultyLoginUseCase } from "../modules/faculty/use-cases/faculty.login.use-case.js";
+import type { IGetMyFacultyProfileUseCase } from "../modules/faculty/use-cases/interfaces/get.my.faculty.profile.use-case.interface.js";
+import { GetMyFacultyProfileUseCase } from "../modules/faculty/use-cases/get.my.faculty.profile.use-case.js";
+
+import type { IListFeeChangesUseCase, IReviewFeeChangeUseCase } from "../modules/faculty/use-cases/interfaces/fee.change.use-case.interface.js";
+import { ListFeeChangesUseCase } from "../modules/faculty/use-cases/list.fee.changes.use-case.js";
+import { ReviewFeeChangeUseCase } from "../modules/faculty/use-cases/review.fee.change.use-case.js";
+import type { IUpdateMyFacultyUseCase } from "../modules/faculty/use-cases/interfaces/update.my.faculty.use-case.interface.js";
+import { UpdateMyFacultyUseCase } from "../modules/faculty/use-cases/update.my.faculty.use-case.js";
+
 export const registerFacultyDependencies = () => {
   container.register<IFacultyRepository>("IFacultyRepository", {
     useClass: FacultyRepository,
@@ -125,5 +138,28 @@ export const registerFacultyDependencies = () => {
 
   container.register<ISubmitFacultyApplicationUseCase>("ISubmitFacultyApplicationUseCase", {
     useClass: SubmitFacultyApplicationUseCase,
+  });
+  container.register<ISetFacultyPasswordUseCase>("ISetFacultyPasswordUseCase", {
+    useClass: SetFacultyPasswordUseCase,
+  });
+
+  container.register<IFacultyLoginUseCase>("IFacultyLoginUseCase", {
+    useClass: FacultyLoginUseCase,
+  });
+
+  container.register<IGetMyFacultyProfileUseCase>("IGetMyFacultyProfileUseCase", {
+    useClass: GetMyFacultyProfileUseCase,
+  });
+
+  container.register<IUpdateMyFacultyUseCase>("IUpdateMyFacultyUseCase", {
+    useClass: UpdateMyFacultyUseCase,
+  });
+
+  container.register<IListFeeChangesUseCase>("IListFeeChangesUseCase", {
+    useClass: ListFeeChangesUseCase,
+  });
+
+  container.register<IReviewFeeChangeUseCase>("IReviewFeeChangeUseCase", {
+    useClass: ReviewFeeChangeUseCase,
   });
 };

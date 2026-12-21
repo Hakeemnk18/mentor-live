@@ -6,6 +6,7 @@ import { FACULTY_STATUS, type FacultyStatus } from "../infrastructure/faculty.pu
 import type {
   ChapterSlotProps,
   FacultyProps,
+  PendingFeeChange,
   SubjectOfferingItem,
 } from "../types/faculty.type.js";
 
@@ -28,6 +29,9 @@ export class Faculty {
   public readonly contactEmail: string | null;
   public readonly contactPhone: string | null;
   public readonly previousRequestId: string | null;
+  /** Fee changes from the tutor, waiting for admin (live prices do not change until approved) */
+  public readonly pendingFees: PendingFeeChange | null;
+  public readonly feeChangeRejectionReason: string | null;
 
   constructor(props: FacultyProps) {
     this.id = props.id;
@@ -48,6 +52,8 @@ export class Faculty {
     this.contactEmail = props.contactEmail ?? null;
     this.contactPhone = props.contactPhone ?? null;
     this.previousRequestId = props.previousRequestId ?? null;
+    this.pendingFees = props.pendingFees ?? null;
+    this.feeChangeRejectionReason = props.feeChangeRejectionReason ?? null;
   }
 
   /* ---------- Status ---------- */
@@ -104,6 +110,47 @@ export class Faculty {
 
   teachesVariant(variantId: string): boolean {
     return this.subjectOffering.some((s) => s.variantId === variantId);
+  }
+
+  /* ---------- Fee changes (tutor asks, admin decides) ---------- */
+
+  /** A tutor's new fees. Only prices that differ from the live ones are kept; none = nothing pending. */
+  requestFeeChange(prices: SubjectOfferingItem[], at: Date): Faculty {
+    const live = new Map(this.subjectOffering.map((s) => [s.variantId, s.price]));
+    const changed = prices.filter((p) => live.get(p.variantId) !== p.price);
+    return new Faculty({
+      ...this,
+      pendingFees: changed.length > 0 ? { prices: changed, submittedAt: at } : null,
+      feeChangeRejectionReason: null,
+    });
+  }
+
+  /** Admin accepts: the pending prices become the live prices. */
+  approveFeeChange(): Faculty {
+    if (!this.pendingFees) {
+      throw new CustomError(ResponseMessages.FACULTY_NO_PENDING_FEES, HttpStatusCode.BAD_REQUEST);
+    }
+    const newPrice = new Map(this.pendingFees.prices.map((p) => [p.variantId, p.price]));
+    return new Faculty({
+      ...this,
+      subjectOffering: this.subjectOffering.map((s) =>
+        newPrice.has(s.variantId) ? { ...s, price: newPrice.get(s.variantId)! } : s,
+      ),
+      pendingFees: null,
+      feeChangeRejectionReason: null,
+    });
+  }
+
+  /** Admin declines: the live prices stay, the reason is shown to the tutor. */
+  rejectFeeChange(reason: string): Faculty {
+    if (!this.pendingFees) {
+      throw new CustomError(ResponseMessages.FACULTY_NO_PENDING_FEES, HttpStatusCode.BAD_REQUEST);
+    }
+    return new Faculty({
+      ...this,
+      pendingFees: null,
+      feeChangeRejectionReason: reason,
+    });
   }
 
   /* ---------- Profile update ---------- */

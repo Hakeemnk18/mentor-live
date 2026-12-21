@@ -271,3 +271,94 @@ export const blockFaculty = async (id: string): Promise<void> => {
 export const unblockFaculty = async (id: string): Promise<void> => {
   await axiosInstance.patch(`/faculties/${id}/unblock`);
 };
+
+/* ---------- Tutor login (approved tutors only) ---------- */
+
+export const loginFaculty = async (email: string, password: string) => {
+  const res = await axiosInstance.post("/faculties/account/login", { email, password });
+  return res.data;
+};
+
+export const setFacultyPassword = async (token: string, password: string) => {
+  const res = await axiosInstance.post("/faculties/account/set-password", { token, password });
+  return res.data;
+};
+
+export type MyFacultySubject = {
+  variantId: string;
+  subjectName: string;
+  className: string;
+  syllabusName: string;
+  /** live fee */
+  price: number;
+};
+
+export type MyFacultyProfile = {
+  id: string;
+  name: string;
+  status: string;
+  rejectionReason: string | null;
+  qualifications: string[];
+  description: string;
+  demoClass: string;
+  image: { url: string; publicId: string } | null;
+  subjects: MyFacultySubject[];
+  /** fee changes waiting for admin: variantId → new fee */
+  pendingFees: { variantId: string; price: number }[];
+  pendingSince: string | null;
+  feeChangeRejectionReason: string | null;
+};
+
+/** The logged-in tutor's own profile */
+export const getMyFacultyProfile = async (): Promise<MyFacultyProfile> => {
+  const res = await axiosInstance.get("/faculties/me");
+  return res.data.data;
+};
+
+export type MyFacultyUpdatePayload = {
+  qualifications: string[];
+  description: string;
+  demoClass: string;
+  image?: { url: string; publicId: string };
+  /** Every subject the tutor teaches, with the fee they want */
+  subjects: { variantId: string; price: number }[];
+};
+
+/** Saves the tutor's edits. Text and photo go live; changed fees wait for admin. */
+export const updateMyFacultyProfile = async (payload: MyFacultyUpdatePayload): Promise<string> => {
+  const res = await axiosInstance.put("/faculties/me", payload);
+  return res.data.message as string;
+};
+
+/* ---------- Fee changes (admin queue) ---------- */
+
+export type FeeChangeLine = {
+  variantId: string;
+  subjectName: string;
+  className: string;
+  syllabusName: string;
+  oldPrice: number;
+  newPrice: number;
+};
+
+export type FeeChangeRequest = {
+  facultyId: string;
+  name: string;
+  submittedAt: string;
+  lines: FeeChangeLine[];
+};
+
+export const getFeeChanges = async (): Promise<FeeChangeRequest[]> => {
+  const res = await axiosInstance.get("/faculties/fee-changes");
+  return res.data.data ?? [];
+};
+
+export const approveFeeChange = async (facultyId: string) => {
+  const res = await axiosInstance.patch(`/faculties/fee-changes/${facultyId}/approve`);
+  return res.data;
+};
+
+export const rejectFeeChange = async (facultyId: string, reason: string) => {
+  const res = await axiosInstance.patch(`/faculties/fee-changes/${facultyId}/reject`, { reason });
+  return res.data;
+};

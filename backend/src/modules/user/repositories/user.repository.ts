@@ -36,6 +36,15 @@ export class UserRepository implements IUserRepository {
     return UserMapper.toDomain(foundDocument);
   }
 
+  async findByPasswordSetTokenHash(tokenHash: string, now: Date): Promise<User | null> {
+    const doc = await UserModel.findOne({
+      passwordSetTokenHash: tokenHash,
+      passwordSetTokenExpiresAt: { $gt: now },
+      role: "faculty",
+    }).lean();
+    return UserMapper.toDomain(doc);
+  }
+
   async findAll(): Promise<User[]> {
     const documents = await UserModel.find({}).lean();
     return documents
