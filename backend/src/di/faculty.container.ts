@@ -39,6 +39,8 @@ import type { IListFacultyRequestsUseCase } from "../modules/faculty/use-cases/i
 import { ListFacultyRequestsUseCase } from "../modules/faculty/use-cases/list.faculty.requests.use-case.js";
 import type { IReviewFacultyRequestUseCase } from "../modules/faculty/use-cases/interfaces/review.faculty.request.use-case.interface.js";
 import { ReviewFacultyRequestUseCase } from "../modules/faculty/use-cases/review.faculty.request.use-case.js";
+import type { ISubmitFacultyApplicationUseCase } from "../modules/faculty/use-cases/interfaces/submit.faculty.application.use-case.interface.js";
+import { SubmitFacultyApplicationUseCase } from "../modules/faculty/use-cases/submit.faculty.application.use-case.js";
 
 export const registerFacultyDependencies = () => {
   container.register<IFacultyRepository>("IFacultyRepository", {
@@ -119,5 +121,9 @@ export const registerFacultyDependencies = () => {
 
   container.register<IReviewFacultyRequestUseCase>("IReviewFacultyRequestUseCase", {
     useClass: ReviewFacultyRequestUseCase,
+  });
+
+  container.register<ISubmitFacultyApplicationUseCase>("ISubmitFacultyApplicationUseCase", {
+    useClass: SubmitFacultyApplicationUseCase,
   });
 };

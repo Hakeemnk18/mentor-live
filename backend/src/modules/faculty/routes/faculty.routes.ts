@@ -3,6 +3,8 @@ import { container } from "tsyringe";
 import { Authenticate } from "../../../infrastructure/middileware/auth.middleware.js";
 import { authorizeRoles } from "../../../infrastructure/middileware/role.middleware.js";
 import { FacultyController } from "../controller/faculty.controller.js";
+import { FacultyApplicationController } from "../controller/faculty.application.controller.js";
+import { facultyApplicationLimiter } from "../../../config/rate.limit.js";
 
 
 
@@ -12,6 +14,21 @@ const router = Router({ mergeParams: true });
 const authenticate = container.resolve(Authenticate);
 const facultyController = container.resolve(FacultyController);
 
+
+// public: faculty sign-up (no login). Rate limited per device.
+const applicationController = container.resolve(FacultyApplicationController);
+
+router.post('/applications/code', facultyApplicationLimiter,
+  (req, res) => applicationController.sendCode(req, res)
+)
+
+router.post('/applications/code/verify', facultyApplicationLimiter,
+  (req, res) => applicationController.verifyCode(req, res)
+)
+
+router.post('/applications', facultyApplicationLimiter,
+  (req, res) => applicationController.submit(req, res)
+)
 
 // create faculty
 router.post('/',

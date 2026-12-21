@@ -12,6 +12,7 @@ const BlogDetailsPage = lazy(() => import("../features/user/pages/BlogDetailsPag
 const JoinPoolPage = lazy(() => import("../features/user/pages/JoinPoolPage"));
 const PrivacyPolicyPage = lazy(() => import("../features/user/pages/PrivacyPolicyPage"));
 const TermsOfServicePage = lazy(() => import("../features/user/pages/TermsOfServicePage"));
+const JoinAsFacultyPage = lazy(() => import("../features/faculty-form/pages/JoinAsFacultyPage"));
 
 const userRoutes = [
   {
@@ -68,6 +69,10 @@ const userRoutes = [
   {
     path: "/terms-of-service",
     element: <TermsOfServicePage />,
+  },
+  {
+    path: "/join-as-faculty",
+    element: <JoinAsFacultyPage />,
   },
 ];
 

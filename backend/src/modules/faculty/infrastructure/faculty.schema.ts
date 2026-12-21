@@ -29,6 +29,7 @@ export interface IFaculty extends Document {
   rejectionReason?: string;
   contactEmail?: string;
   contactPhone?: string;
+  previousRequestId?: Types.ObjectId;
 }
 
 const facultySchema = new Schema<IFaculty>(
@@ -53,7 +54,7 @@ const facultySchema = new Schema<IFaculty>(
 
     demoClass: {
       type: String,
-      required: true,
+      default: "",
     },
 
     image: {
@@ -148,6 +149,9 @@ const facultySchema = new Schema<IFaculty>(
     /* Contact details from a self sign-up. Never shown on the public site. */
     contactEmail: { type: String, trim: true, lowercase: true },
     contactPhone: { type: String, trim: true },
+
+    /* The rejected request this one re-applies for (history). */
+    previousRequestId: { type: Schema.Types.ObjectId, ref: "Faculty" },
   },
   {
     timestamps: true,

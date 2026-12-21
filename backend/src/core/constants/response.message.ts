@@ -142,6 +142,9 @@ export const ResponseMessages = {
   FACULTY_NOT_PENDING: "This faculty request has already been reviewed",
   FACULTY_REQUEST_APPROVED: "Faculty request approved",
   FACULTY_REQUEST_REJECTED: "Faculty request rejected",
+  FACULTY_APPLICATION_RECEIVED: "Thank you. Our team will review your application.",
+  FACULTY_APPLICATION_ALREADY_PENDING: "You already have an application waiting for review.",
+  FACULTY_APPLICATION_NOT_REAPPLYABLE: "This application cannot be re-submitted. Please start a new application.",
 
   SLOT_ALREADY_BLOCKED: "Slot is already blocked",
   SLOT_ALREADY_UNBLOCKED: "Slot is already unblocked",

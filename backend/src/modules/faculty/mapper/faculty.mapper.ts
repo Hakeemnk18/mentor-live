@@ -49,6 +49,13 @@ export class FacultyMapper {
       isDeleted: facultyModelData.isDeleted,
       isFeatured: facultyModelData.isFeatured ?? false,
       status: facultyModelData.status ?? "approved",
+      submittedAt: facultyModelData.submittedAt ?? null,
+      reviewedAt: facultyModelData.reviewedAt ?? null,
+      reviewedBy: facultyModelData.reviewedBy ? facultyModelData.reviewedBy.toString() : null,
+      rejectionReason: facultyModelData.rejectionReason ?? null,
+      contactEmail: facultyModelData.contactEmail ?? null,
+      contactPhone: facultyModelData.contactPhone ?? null,
+      previousRequestId: facultyModelData.previousRequestId ? facultyModelData.previousRequestId.toString() : null,
     });
   }
 
@@ -76,6 +83,13 @@ export class FacultyMapper {
       isDeleted: facultyEntity.isDeleted,
       isFeatured: facultyEntity.isFeatured,
       status: facultyEntity.status,
+      submittedAt: facultyEntity.submittedAt,
+      reviewedAt: facultyEntity.reviewedAt,
+      reviewedBy: facultyEntity.reviewedBy,
+      rejectionReason: facultyEntity.rejectionReason,
+      contactEmail: facultyEntity.contactEmail,
+      contactPhone: facultyEntity.contactPhone,
+      previousRequestId: facultyEntity.previousRequestId,
     };
   }
 

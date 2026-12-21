@@ -1,4 +1,4 @@
-import { timeStringToISOSlot } from "../features/admin/components/FacultyModal";
+import { timeStringToISOSlot } from "../features/faculty-form/utils/schedule.utils";
 import axiosInstance from "./axios.instance";
 import type {
   FacultyRequestCounts,
@@ -57,6 +57,29 @@ export const getFacultiesByChapter = async (
 
 export const createFaculty = async (payload: CreateFacultyPayload) => {
   const res = await axiosInstance.post("/faculties", payload);
+  return res.data;
+};
+
+/* ---------- Public tutor sign-up (no login) ---------- */
+
+/** Sends a 6-digit code. `alreadyVerified` = this phone passed the code check before, no code is sent. */
+export const sendFacultyApplicationCode = async (
+  phoneNumber: string
+): Promise<{ alreadyVerified: boolean }> => {
+  const res = await axiosInstance.post("/faculties/applications/code", { phoneNumber });
+  return { alreadyVerified: !!res.data?.alreadyVerified };
+};
+
+export const verifyFacultyApplicationCode = async (phoneNumber: string, otp: string) => {
+  const res = await axiosInstance.post("/faculties/applications/code/verify", { phoneNumber, otp });
+  return res.data;
+};
+
+/** Saves the profile as a pending request. An admin accepts or rejects it later. */
+export const submitFacultyApplication = async (
+  payload: Record<string, unknown>
+): Promise<{ id: string }> => {
+  const res = await axiosInstance.post("/faculties/applications", payload);
   return res.data;
 };
 

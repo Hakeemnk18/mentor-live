@@ -27,6 +27,7 @@ export class Faculty {
   public readonly rejectionReason: string | null;
   public readonly contactEmail: string | null;
   public readonly contactPhone: string | null;
+  public readonly previousRequestId: string | null;
 
   constructor(props: FacultyProps) {
     this.id = props.id;
@@ -46,6 +47,7 @@ export class Faculty {
     this.rejectionReason = props.rejectionReason ?? null;
     this.contactEmail = props.contactEmail ?? null;
     this.contactPhone = props.contactPhone ?? null;
+    this.previousRequestId = props.previousRequestId ?? null;
   }
 
   /* ---------- Status ---------- */

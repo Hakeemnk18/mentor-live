@@ -21,6 +21,12 @@ export interface IFacultyRepository {
   create(facultyEntity: Faculty): Promise<Faculty>;
   findById(id: string): Promise<Faculty | null>;
   findByName(name: string): Promise<Faculty | null>;
+
+  /** Same name, not deleted and not rejected (a rejected request may be re-applied). */
+  findActiveByName(name: string): Promise<Faculty | null>;
+
+  /** A pending sign-up already submitted with this phone number. */
+  findPendingApplicationByPhone(phone: string): Promise<Faculty | null>;
   save(facultyEntity: Faculty): Promise<Faculty>;
   findAllFacultyForAdmin(
     allDoc: AcademicListFiltersBase,

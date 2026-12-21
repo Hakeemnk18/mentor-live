@@ -20,15 +20,13 @@ const SubjectSlotSchema = z.object({
     .min(1, "At least one time slot is required per subject"),
 });
 
-export const CreateFacultySchema = z
+const CreateFacultyBase = z
   .object({
     name: z.string().trim().min(2).max(100),
 
     qualifications: z.array(z.string().trim()).min(1),
 
     description: z.string().trim().min(10).max(500),
-
-    demoClass: z.string().url(),
 
     image: z.object({
       url: z.string().trim().min(1, "Icon URL is required"),
@@ -56,8 +54,13 @@ export const CreateFacultySchema = z
         }),
       )
       .optional(),
-  })
-  .superRefine((data, ctx) => {
+  });
+
+/** Cross-field rules for a faculty profile. Shared by the admin create and the public application. */
+export const facultyRules = (
+  data: Pick<z.infer<typeof CreateFacultyBase>, "subjects" | "subjectSlots" | "chapterSlots">,
+  ctx: z.RefinementCtx,
+) => {
     /* ── No duplicate variantIds in subjects ── */
     const variantSet = new Set<string>();
     data.subjects.forEach((item, i) => {
@@ -112,6 +115,14 @@ export const CreateFacultySchema = z
         chapterSet.add(slot.chapter);
       });
     }
-  });
+};
+
+/** Admin create: the demo class video is required. */
+export const CreateFacultySchema = CreateFacultyBase.extend({
+  demoClass: z.string().trim().url(),
+}).superRefine(facultyRules);
+
+/** Profile fields a tutor may send (no featured flag: that is admin only). Demo class is not part of it. */
+export const FacultyProfileBase = CreateFacultyBase.omit({ isFeatured: true });
 
 export type CreateFacultyRequestDto = z.infer<typeof CreateFacultySchema>;

@@ -44,6 +44,7 @@ export interface FacultyProps {
   rejectionReason?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
+  previousRequestId?: string | null;
 }
 
 /** One row of the admin "Faculty requests" tab. */

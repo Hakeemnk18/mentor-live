@@ -60,6 +60,23 @@ export class FacultyRepository implements IFacultyRepository {
     return FacultyMapper.toDomain(foundDocument);
   }
 
+  async findActiveByName(name: string): Promise<Faculty | null> {
+    const foundDocument = await FacultyModel.findOne({
+      name,
+      isDeleted: false,
+      status: { $ne: "rejected" },
+    }).lean();
+    return FacultyMapper.toDomain(foundDocument);
+  }
+
+  async findPendingApplicationByPhone(phone: string): Promise<Faculty | null> {
+    const foundDocument = await FacultyModel.findOne({
+      contactPhone: phone,
+      status: "pending",
+    }).lean();
+    return FacultyMapper.toDomain(foundDocument);
+  }
+
   async findByName(name: string): Promise<Faculty | null> {
     const foundDocument = await FacultyModel.findOne({ name }).lean();
     return FacultyMapper.toDomain(foundDocument);

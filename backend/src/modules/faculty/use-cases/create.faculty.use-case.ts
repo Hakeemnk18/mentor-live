@@ -7,7 +7,7 @@ import { Faculty } from "../entities/faculty.entity.js";
 
 import type { IFacultyRepository } from "../repository/faculty.repository.interface.js";
 import type { CreateFacultyRequestDto } from "../dtos/create.faculty.dto.js";
-import type { ICreateFacultyUseCase } from "./interfaces/create.faculty.use-case.interface.js";
+import type { CreateFacultyOptions, ICreateFacultyUseCase } from "./interfaces/create.faculty.use-case.interface.js";
 import type { ISubjectVariantRepository } from "../../subject-variant/repositories/subject.variant.repository.interface.js";
 import type { IChapterRepository } from "../../chapter/repositories/chapter.repository.interface.js";
 import type { IFacultySlotRepository } from "../../faculty-slot/repository/faculty.slot.repository.interface.js";
@@ -29,13 +29,14 @@ export class CreateFacultyUseCase implements ICreateFacultyUseCase {
     private readonly _facultySlotRepository: IFacultySlotRepository,
   ) {}
 
-  async execute(dto: CreateFacultyRequestDto): Promise<void> {
+  async execute(dto: CreateFacultyRequestDto, options: CreateFacultyOptions = {}): Promise<string> {
     /* ── Normalize name ── */
     const normalizedName = dto.name.trim();
 
     /* ── Uniqueness check ── */
-    const existing = await this._facultyRepository.findByName(normalizedName);
-    if (existing && !existing.isDeleted) {
+    // a rejected request may be re-applied under the same name, so it does not count
+    const existing = await this._facultyRepository.findActiveByName(normalizedName);
+    if (existing) {
       throw new CustomError(
         ResponseMessages.FACULTY_ALREADY_EXISTS,
         HttpStatusCode.BAD_REQUEST,
@@ -110,6 +111,11 @@ export class CreateFacultyUseCase implements ICreateFacultyUseCase {
       })),
       isDeleted: false,
       isFeatured: dto.isFeatured ?? false,
+      status: options.status ?? "approved",
+      submittedAt: options.status === "pending" ? new Date() : null,
+      contactEmail: options.contactEmail ?? null,
+      contactPhone: options.contactPhone ?? null,
+      previousRequestId: options.previousRequestId ?? null,
     });
 
     const faculty = await this._facultyRepository.create(facultyEntity);
@@ -132,5 +138,7 @@ export class CreateFacultyUseCase implements ICreateFacultyUseCase {
     );
 
     await this._facultySlotRepository.createMany(slotsToCreate);
+
+    return faculty.id;
   }
 }
