@@ -9,6 +9,7 @@ import BrandMark from "../../user/components/ui/BrandMark";
 
 const ALL_NAV_ITEMS = [
   { label: "Faculty",      path: "/admin/faculty" },
+  { label: "Faculty Requests", path: "/admin/faculty-requests" },
   { label: "Classes",      path: "/admin/class" },
   { label: "Syllabus",     path: "/admin/syllabus" },
   { label: "Subjects",     path: "/admin/subjects" },

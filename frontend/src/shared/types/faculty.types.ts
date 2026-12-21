@@ -194,3 +194,23 @@ export type SubjectOfferingUI = {
   className: string;
   syllabusName: string;
 };
+
+/* ─── Admin: faculty sign-up requests ─── */
+
+export type FacultyRequestStatus = "pending" | "approved" | "rejected";
+
+export type FacultyRequestRow = {
+  id: string;
+  name: string;
+  qualifications: string[];
+  description: string;
+  image: { url: string; publicId: string };
+  status: FacultyRequestStatus;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+};
+
+export type FacultyRequestCounts = Record<FacultyRequestStatus, number>;

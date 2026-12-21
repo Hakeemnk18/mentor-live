@@ -21,6 +21,12 @@ export class Faculty {
   public readonly isDeleted: boolean;
   public readonly isFeatured: boolean;
   public readonly status: FacultyStatus;
+  public readonly submittedAt: Date | null;
+  public readonly reviewedAt: Date | null;
+  public readonly reviewedBy: string | null;
+  public readonly rejectionReason: string | null;
+  public readonly contactEmail: string | null;
+  public readonly contactPhone: string | null;
 
   constructor(props: FacultyProps) {
     this.id = props.id;
@@ -34,6 +40,12 @@ export class Faculty {
     this.isDeleted = props.isDeleted;
     this.isFeatured = props.isFeatured;
     this.status = props.status ?? FACULTY_STATUS.APPROVED;
+    this.submittedAt = props.submittedAt ?? null;
+    this.reviewedAt = props.reviewedAt ?? null;
+    this.reviewedBy = props.reviewedBy ?? null;
+    this.rejectionReason = props.rejectionReason ?? null;
+    this.contactEmail = props.contactEmail ?? null;
+    this.contactPhone = props.contactPhone ?? null;
   }
 
   /* ---------- Status ---------- */
@@ -45,6 +57,37 @@ export class Faculty {
   /** Visible on the website and bookable. Mirrors publicFacultyFilter(). */
   isPublic(): boolean {
     return !this.isDeleted && this.status !== FACULTY_STATUS.PENDING && this.status !== FACULTY_STATUS.REJECTED;
+  }
+
+  /** Only a pending request can be reviewed; approved or rejected ones are final. */
+  isPendingReview(): boolean {
+    return this.status === FACULTY_STATUS.PENDING;
+  }
+
+  approve(reviewerId: string, at: Date): Faculty {
+    if (!this.isPendingReview()) {
+      throw new CustomError(ResponseMessages.FACULTY_NOT_PENDING, HttpStatusCode.BAD_REQUEST);
+    }
+    return new Faculty({
+      ...this,
+      status: FACULTY_STATUS.APPROVED,
+      reviewedAt: at,
+      reviewedBy: reviewerId,
+      rejectionReason: null,
+    });
+  }
+
+  reject(reviewerId: string, reason: string, at: Date): Faculty {
+    if (!this.isPendingReview()) {
+      throw new CustomError(ResponseMessages.FACULTY_NOT_PENDING, HttpStatusCode.BAD_REQUEST);
+    }
+    return new Faculty({
+      ...this,
+      status: FACULTY_STATUS.REJECTED,
+      reviewedAt: at,
+      reviewedBy: reviewerId,
+      rejectionReason: reason,
+    });
   }
 
   markAsDeleted(): Faculty {

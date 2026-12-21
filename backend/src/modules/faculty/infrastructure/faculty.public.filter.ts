@@ -14,6 +14,15 @@ export const FACULTY_STATUS = {
 export type FacultyStatus = (typeof FACULTY_STATUS)[keyof typeof FACULTY_STATUS];
 
 /**
+ * Only approved faculty (pending and rejected excluded). Used by the admin Faculty table,
+ * so sign-up requests appear only on the "Faculty requests" tab until they are accepted.
+ * Deleted (inactive) faculty are still listed; the table shows them as inactive.
+ */
+export function approvedStatusFilter(): Record<string, unknown> {
+  return { status: { $nin: [FACULTY_STATUS.PENDING, FACULTY_STATUS.REJECTED] } };
+}
+
+/**
  * Filter for every public (non-admin) faculty read and every booking check.
  * Use it instead of writing `isDeleted: false` by hand, so a pending or rejected faculty
  * can never leak into a public response or be booked.

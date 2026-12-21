@@ -5,7 +5,7 @@ import { CustomError } from "../../../core/errors/custom.error.js";
 import type { AcademicListFiltersBase } from "../../../core/shared/type/find.all.with.filters.js";
 import { Faculty } from "../entities/faculty.entity.js";
 import { FacultyModel } from "../infrastructure/faculty.schema.js";
-import { publicFacultyFilter } from "../infrastructure/faculty.public.filter.js";
+import { approvedStatusFilter, publicFacultyFilter, type FacultyStatus } from "../infrastructure/faculty.public.filter.js";
 import { FacultySlotModel } from "../../faculty-slot/infrastructure/faculty.slot.schema.js";
 import { FacultySlotMapper } from "../../faculty-slot/mapper/faculty.slot.mapper.js";
 import { FacultyMapper } from "../mapper/faculty.mapper.js";
@@ -17,6 +17,7 @@ import type {
   FacultyDetailsViewForUser,
   FacultyFullAdminView,
   FacultyPopulatedLean,
+  FacultyRequestView,
   FacultyView,
   FacultyViewForUser,
   FeaturedFacultyView,
@@ -118,7 +119,9 @@ export class FacultyRepository implements IFacultyRepository {
     const documents = await FacultyModel.aggregate([
       {
         $match: {
-          // no status chosen = show all faculty (active + inactive)
+          // only approved faculty; pending sign-ups live on the "Faculty requests" tab
+          ...approvedStatusFilter(),
+          // no status chosen = show all approved faculty (active + inactive)
           ...(isDeleted !== undefined && { isDeleted }),
           ...(search && {
             name: { $regex: search, $options: "i" },
@@ -896,6 +899,49 @@ export class FacultyRepository implements IFacultyRepository {
       .lean();
 
     return documents.map(FacultyMapper.toFeaturedView);
+  }
+
+  /* ─── Admin faculty requests (sign-up review) ───────────────────────── */
+
+  async findRequests(params: {
+    status: FacultyStatus | "all";
+    search?: string | undefined;
+    page: number;
+    limit: number;
+  }): Promise<{ data: FacultyRequestView[]; total: number }> {
+    const { status, search, page, limit } = params;
+    const filter: Record<string, unknown> = {};
+
+    if (status !== "all") filter.status = status;
+    if (search) {
+      // escape user input so it is matched literally
+      const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.name = { $regex: escaped, $options: "i" };
+    }
+
+    const [documents, total] = await Promise.all([
+      FacultyModel.find(filter)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      FacultyModel.countDocuments(filter),
+    ]);
+
+    return { data: documents.map(FacultyMapper.toRequestView), total };
+  }
+
+  async countRequestsByStatus(): Promise<Record<FacultyStatus, number>> {
+    const rows = await FacultyModel.aggregate([
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]);
+
+    const counts: Record<FacultyStatus, number> = { pending: 0, approved: 0, rejected: 0 };
+    for (const row of rows) {
+      const key: FacultyStatus = row._id ?? "approved";
+      if (key in counts) counts[key] += row.count;
+    }
+    return counts;
   }
 
   /* ─── KPI / analytics ───────────────────────────────────────────────── */

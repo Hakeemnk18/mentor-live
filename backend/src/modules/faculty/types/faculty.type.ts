@@ -38,7 +38,28 @@ export interface FacultyProps {
   isFeatured: boolean;
   /** Defaults to "approved" when omitted (admin-created faculty). */
   status?: FacultyStatus;
+  submittedAt?: Date | null;
+  reviewedAt?: Date | null;
+  reviewedBy?: string | null;
+  rejectionReason?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
 }
+
+/** One row of the admin "Faculty requests" tab. */
+export type FacultyRequestView = {
+  id: string;
+  name: string;
+  qualifications: string[];
+  description: string;
+  image: { url: string; publicId: string };
+  status: FacultyStatus;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  submittedAt: Date | null;
+  reviewedAt: Date | null;
+  rejectionReason: string | null;
+};
 
 export type FacultyChapterSlotView = Omit<
   ChapterSlotProps,

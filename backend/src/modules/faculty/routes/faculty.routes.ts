@@ -37,6 +37,27 @@ router.get('/featured',
   (req, res) => facultyController.getFeaturedFaculty(req, res)
 )
 
+// admin: sign-up requests (must be before /:id)
+router.get('/requests',
+  authenticate.authenticate,
+  authorizeRoles("admin"),
+  (req, res) => facultyController.listFacultyRequests(req, res)
+)
+
+// admin: accept a pending sign-up request
+router.patch('/requests/:id/approve',
+  authenticate.authenticate,
+  authorizeRoles("admin"),
+  (req, res) => facultyController.approveFacultyRequest(req, res)
+)
+
+// admin: reject a pending sign-up request (body: { reason })
+router.patch('/requests/:id/reject',
+  authenticate.authenticate,
+  authorizeRoles("admin"),
+  (req, res) => facultyController.rejectFacultyRequest(req, res)
+)
+
 // get faculty details for admin
 router.get('/:id',
   authenticate.authenticate,

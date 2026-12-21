@@ -1,5 +1,10 @@
 import { timeStringToISOSlot } from "../features/admin/components/FacultyModal";
 import axiosInstance from "./axios.instance";
+import type {
+  FacultyRequestCounts,
+  FacultyRequestRow,
+  FacultyRequestStatus,
+} from "../shared/types/faculty.types";
 
 import type {
   CreateFacultyPayload,
@@ -60,6 +65,27 @@ export const updateFaculty = async (
   payload: UpdateFacultyPayload
 ) => {
   const res = await axiosInstance.put(`/faculties/${id}`, payload);
+  return res.data;
+};
+
+/** Admin: sign-up requests for the "Faculty requests" tab. */
+export const getFacultyRequests = async (params: {
+  status: FacultyRequestStatus | "all";
+  search?: string;
+  page: number;
+  limit: number;
+}): Promise<{ data: FacultyRequestRow[]; total: number; counts: FacultyRequestCounts }> => {
+  const res = await axiosInstance.get("/faculties/requests", { params });
+  return res.data;
+};
+
+export const approveFacultyRequest = async (id: string) => {
+  const res = await axiosInstance.patch(`/faculties/requests/${id}/approve`);
+  return res.data;
+};
+
+export const rejectFacultyRequest = async (id: string, reason: string) => {
+  const res = await axiosInstance.patch(`/faculties/requests/${id}/reject`, { reason });
   return res.data;
 };
 

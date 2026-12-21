@@ -27,6 +27,8 @@ export interface IFaculty extends Document {
   reviewedAt?: Date;
   reviewedBy?: Types.ObjectId;
   rejectionReason?: string;
+  contactEmail?: string;
+  contactPhone?: string;
 }
 
 const facultySchema = new Schema<IFaculty>(
@@ -142,6 +144,10 @@ const facultySchema = new Schema<IFaculty>(
     reviewedAt: { type: Date },
     reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
     rejectionReason: { type: String, trim: true },
+
+    /* Contact details from a self sign-up. Never shown on the public site. */
+    contactEmail: { type: String, trim: true, lowercase: true },
+    contactPhone: { type: String, trim: true },
   },
   {
     timestamps: true,

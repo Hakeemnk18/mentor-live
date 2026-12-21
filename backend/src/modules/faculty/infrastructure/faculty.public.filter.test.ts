@@ -6,7 +6,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FACULTY_STATUS, publicFacultyFilter } from "./faculty.public.filter.js";
+import { FACULTY_STATUS, approvedStatusFilter, publicFacultyFilter } from "./faculty.public.filter.js";
 import { Faculty } from "../entities/faculty.entity.js";
 
 type Doc = Record<string, unknown>;
@@ -78,4 +78,12 @@ test("Faculty.isPublic() agrees with the public filter for every status", () => 
     const doc: Doc = { isDeleted: c.isDeleted, status: entity.status };
     assert.equal(entity.isPublic(), matches(doc, publicFacultyFilter()), JSON.stringify(c));
   }
+});
+
+test("admin table filter shows approved and legacy faculty, not pending or rejected", () => {
+  const f = approvedStatusFilter();
+  assert.equal(matches({ status: "approved" }, f), true);
+  assert.equal(matches({}, f), true);
+  assert.equal(matches({ status: "pending" }, f), false);
+  assert.equal(matches({ status: "rejected" }, f), false);
 });

@@ -35,6 +35,10 @@ import type { IGetFacultyPublicProfileUseCase } from "../modules/faculty/use-cas
 import { GetFacultyPublicProfileUseCase } from "../modules/faculty/use-cases/get.faculty.public.profile.use-case.js";
 import type { IGetFeaturedFacultyUseCase } from "../modules/faculty/use-cases/interfaces/get.featured.faculty.use-case.interface.js";
 import { GetFeaturedFacultyUseCase } from "../modules/faculty/use-cases/get.featured.faculty.use-case.js";
+import type { IListFacultyRequestsUseCase } from "../modules/faculty/use-cases/interfaces/list.faculty.requests.use-case.interface.js";
+import { ListFacultyRequestsUseCase } from "../modules/faculty/use-cases/list.faculty.requests.use-case.js";
+import type { IReviewFacultyRequestUseCase } from "../modules/faculty/use-cases/interfaces/review.faculty.request.use-case.interface.js";
+import { ReviewFacultyRequestUseCase } from "../modules/faculty/use-cases/review.faculty.request.use-case.js";
 
 export const registerFacultyDependencies = () => {
   container.register<IFacultyRepository>("IFacultyRepository", {
@@ -107,5 +111,13 @@ export const registerFacultyDependencies = () => {
 
   container.register<IGetFeaturedFacultyUseCase>("IGetFeaturedFacultyUseCase", {
     useClass: GetFeaturedFacultyUseCase,
+  });
+
+  container.register<IListFacultyRequestsUseCase>("IListFacultyRequestsUseCase", {
+    useClass: ListFacultyRequestsUseCase,
+  });
+
+  container.register<IReviewFacultyRequestUseCase>("IReviewFacultyRequestUseCase", {
+    useClass: ReviewFacultyRequestUseCase,
   });
 };

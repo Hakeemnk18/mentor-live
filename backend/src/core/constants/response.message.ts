@@ -139,6 +139,9 @@ export const ResponseMessages = {
   INVALID_FACULTY_LIST_TYPE: "Invalid faculty list type",
   CHAPTER_SLOT_NOT_FOUND: "Chapter slot not found",
   FACULTY_BLOCKED: " Faculty is blocked",
+  FACULTY_NOT_PENDING: "This faculty request has already been reviewed",
+  FACULTY_REQUEST_APPROVED: "Faculty request approved",
+  FACULTY_REQUEST_REJECTED: "Faculty request rejected",
 
   SLOT_ALREADY_BLOCKED: "Slot is already blocked",
   SLOT_ALREADY_UNBLOCKED: "Slot is already unblocked",

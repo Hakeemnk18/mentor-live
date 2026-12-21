@@ -2,6 +2,8 @@ import type { ClientSession } from "mongoose";
 import type { AcademicListFiltersBase } from "../../../core/shared/type/find.all.with.filters.js";
 import type { AddChapterSlotRequestDto } from "../dtos/add.chapter.dto.js";
 import { Faculty } from "../entities/faculty.entity.js";
+import type { FacultyRequestView } from "../types/faculty.type.js";
+import type { FacultyStatus } from "../infrastructure/faculty.public.filter.js";
 import type {
   ChapterSlotProps,
   FacultyChapterSearchFilters,
@@ -107,6 +109,17 @@ export interface IFacultyRepository {
 
   /** Active, non-deleted faculty marked as featured — for the landing page. */
   findFeatured(limit: number): Promise<FeaturedFacultyView[]>;
+
+  /** Admin "Faculty requests" tab: sign-up requests of every status, newest first. */
+  findRequests(params: {
+    status: FacultyStatus | "all";
+    search?: string | undefined;
+    page: number;
+    limit: number;
+  }): Promise<{ data: FacultyRequestView[]; total: number }>;
+
+  /** Counts for the tab badges. A missing status counts as approved (legacy faculty). */
+  countRequestsByStatus(): Promise<Record<FacultyStatus, number>>;
 
   getFacultyCountInRange(startDate: Date, endDate: Date): Promise<number>;
   getDailyFacultyKpiStats(

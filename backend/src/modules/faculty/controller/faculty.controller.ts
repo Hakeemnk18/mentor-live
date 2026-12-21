@@ -40,7 +40,13 @@ import type { IGetAvailableSlotsUseCase } from "../use-cases/interfaces/get.avai
 import type { IGetUserSlotDetailsUseCase } from "../use-cases/interfaces/get.user.slot.details.interface.js";
 import type { IGetFacultyPublicProfileUseCase } from "../use-cases/interfaces/get.faculty.public.profile.use-case.interface.js";
 import type { IGetFeaturedFacultyUseCase } from "../use-cases/interfaces/get.featured.faculty.use-case.interface.js";
+import type { IListFacultyRequestsUseCase } from "../use-cases/interfaces/list.faculty.requests.use-case.interface.js";
+import type { IReviewFacultyRequestUseCase } from "../use-cases/interfaces/review.faculty.request.use-case.interface.js";
+import { FacultyRequestsQuerySchema, RejectFacultyRequestSchema } from "../dtos/faculty.request.dto.js";
 import { log } from "console";
+
+/** The admin id set by the auth middleware (typed there, not on Express Request). */
+const reviewerIdOf = (req: Request): string => (req as Request & { user: { id: string } }).user.id;
 
 @injectable()
 export class FacultyController implements IFacultyController {
@@ -95,6 +101,12 @@ export class FacultyController implements IFacultyController {
 
     @inject("IGetFeaturedFacultyUseCase")
     private readonly _getFeaturedFacultyUseCase: IGetFeaturedFacultyUseCase,
+
+    @inject("IListFacultyRequestsUseCase")
+    private readonly _listFacultyRequestsUseCase: IListFacultyRequestsUseCase,
+
+    @inject("IReviewFacultyRequestUseCase")
+    private readonly _reviewFacultyRequestUseCase: IReviewFacultyRequestUseCase,
 
   ) { }
 
@@ -351,6 +363,56 @@ export class FacultyController implements IFacultyController {
       });
     } catch (error) {
       console.log("Error in unblocking faculty:", error);
+      handleError(res, error);
+    }
+  }
+
+  /* ─── Admin: sign-up requests ─── */
+
+  async listFacultyRequests(req: Request, res: Response): Promise<void> {
+    try {
+      const dto = FacultyRequestsQuerySchema.parse(req.query);
+      const { data, total, counts } = await this._listFacultyRequestsUseCase.execute(dto);
+      res.status(HttpStatusCode.OK).json({
+        message: ResponseMessages.SUCCESS,
+        success: true,
+        data,
+        total,
+        counts,
+      });
+    } catch (error) {
+      console.log("Error in listing faculty requests:", error);
+      handleError(res, error);
+    }
+  }
+
+  async approveFacultyRequest(req: Request, res: Response): Promise<void> {
+    try {
+      const facultyId = req.params.id;
+      validateObjectId(facultyId);
+      await this._reviewFacultyRequestUseCase.approve(facultyId!, reviewerIdOf(req));
+      res.status(HttpStatusCode.OK).json({
+        message: ResponseMessages.FACULTY_REQUEST_APPROVED,
+        success: true,
+      });
+    } catch (error) {
+      console.log("Error in approving faculty request:", error);
+      handleError(res, error);
+    }
+  }
+
+  async rejectFacultyRequest(req: Request, res: Response): Promise<void> {
+    try {
+      const facultyId = req.params.id;
+      validateObjectId(facultyId);
+      const { reason } = RejectFacultyRequestSchema.parse(req.body);
+      await this._reviewFacultyRequestUseCase.reject(facultyId!, reviewerIdOf(req), reason);
+      res.status(HttpStatusCode.OK).json({
+        message: ResponseMessages.FACULTY_REQUEST_REJECTED,
+        success: true,
+      });
+    } catch (error) {
+      console.log("Error in rejecting faculty request:", error);
       handleError(res, error);
     }
   }

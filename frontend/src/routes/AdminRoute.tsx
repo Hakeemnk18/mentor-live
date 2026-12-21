@@ -8,6 +8,7 @@ const ChapterPage = lazy(() => import("../features/admin/pages/ChapterTable"))
 const ClassPage = lazy(() => import("../features/admin/pages/ClassTable"))
 const FacultyPage = lazy(() => import("../features/admin/pages/FacultyTable"))
 const FacultyDetailPage = lazy(() => import("../features/admin/pages/FacultyDetailPage"))
+const FacultyRequestsPage = lazy(() => import("../features/admin/pages/FacultyRequestsPage"))
 const SubjectPage = lazy(() => import("../features/admin/pages/SubjectTable"))
 const SyllabusPage = lazy(() => import("../features/admin/pages/SyllabusTable"))
 const BookingsPage = lazy(() => import("../features/admin/pages/BookingsPage"))
@@ -59,6 +60,14 @@ const adminRoutes = [
         </AdminBootstrap>
          
             
+        )
+    },
+    {
+        path:"faculty-requests",
+        element:(
+        <AdminBootstrap>
+            <FacultyRequestsPage/>
+        </AdminBootstrap>
         )
     },
     {

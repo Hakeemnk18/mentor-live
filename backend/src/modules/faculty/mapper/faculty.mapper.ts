@@ -1,6 +1,7 @@
 import { Faculty } from "../entities/faculty.entity.js";
 import type {
   FacultyDetailsViewForUser,
+  FacultyRequestView,
   FacultyView,
   FeaturedFacultyView,
 } from "../types/faculty.type.js";
@@ -75,6 +76,23 @@ export class FacultyMapper {
       isDeleted: facultyEntity.isDeleted,
       isFeatured: facultyEntity.isFeatured,
       status: facultyEntity.status,
+    };
+  }
+
+  /** Admin "Faculty requests" row. Contact details are for admin only. */
+  static toRequestView(raw: any): FacultyRequestView {
+    return {
+      id: raw._id?.toString() ?? raw.id,
+      name: raw.name,
+      qualifications: raw.qualifications ?? [],
+      description: raw.description ?? "",
+      image: raw.image,
+      status: raw.status ?? "approved",
+      contactEmail: raw.contactEmail ?? null,
+      contactPhone: raw.contactPhone ?? null,
+      submittedAt: raw.submittedAt ?? null,
+      reviewedAt: raw.reviewedAt ?? null,
+      rejectionReason: raw.rejectionReason ?? null,
     };
   }
 
