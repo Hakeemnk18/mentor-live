@@ -82,6 +82,19 @@ export class PhoneVerification {
   }
 
   /**
+   * Clears an old verification so a new OTP can be issued (used when a tutor resumes a draft
+   * after the proof window has passed).
+   */
+  reopen(): PhoneVerification {
+    return new PhoneVerification({
+      ...this,
+      isVerified: false,
+      verifiedAt: null,
+      attempts: 0,
+    });
+  }
+
+  /**
    * Soft delete (optional, but consistent with your system)
    */
   delete(): PhoneVerification {

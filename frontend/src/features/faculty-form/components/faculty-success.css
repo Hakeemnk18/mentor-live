@@ -1,0 +1,56 @@
+/* Success panel after a tutor sends a request (see FacultySubmittedPanel). Transform/opacity only. */
+
+.ml-success-bear {
+  animation: mlSuccessPop 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+@keyframes mlSuccessPop {
+  0%   { opacity: 0; transform: scale(0.7) translateY(30px); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* the check badge pops, then its tick is drawn */
+.ml-success-badge {
+  animation: mlSuccessPop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) 0.45s both;
+}
+.ml-success-tick {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+  animation: mlSuccessDraw 0.5s ease-out 0.8s forwards;
+}
+@keyframes mlSuccessDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* confetti: one burst that falls and fades, then stops */
+.ml-confetti-piece {
+  position: absolute;
+  top: 18%;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: mlConfetti 1.9s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes mlConfetti {
+  0%   { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  80%  { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--ml-dx, 0px), 230px, 0) rotate(var(--ml-rot, 360deg)); }
+}
+
+/* ring behind the mascot, breathing slowly */
+.ml-success-glow {
+  animation: mlSuccessGlow 3.2s ease-in-out infinite;
+}
+@keyframes mlSuccessGlow {
+  0%, 100% { transform: scale(0.96); opacity: 0.55; }
+  50%      { transform: scale(1.04); opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-success-bear, .ml-success-badge, .ml-success-glow,
+  .ml-success-tick, .ml-confetti-piece {
+    animation: none;
+  }
+  .ml-success-tick { stroke-dashoffset: 0; }
+  .ml-confetti-piece { display: none; }
+}

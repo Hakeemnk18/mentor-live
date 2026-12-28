@@ -372,13 +372,12 @@ export class FacultyController implements IFacultyController {
   async listFacultyRequests(req: Request, res: Response): Promise<void> {
     try {
       const dto = FacultyRequestsQuerySchema.parse(req.query);
-      const { data, total, counts } = await this._listFacultyRequestsUseCase.execute(dto);
+      const { data, total } = await this._listFacultyRequestsUseCase.execute(dto);
       res.status(HttpStatusCode.OK).json({
         message: ResponseMessages.SUCCESS,
         success: true,
         data,
         total,
-        counts,
       });
     } catch (error) {
       console.log("Error in listing faculty requests:", error);

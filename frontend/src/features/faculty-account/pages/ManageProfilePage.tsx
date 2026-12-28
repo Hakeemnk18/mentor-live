@@ -13,6 +13,14 @@ import { uploadToCloudinary } from "../../../shared/utils/cloudinary";
 import { handleApiError } from "../../../shared/utils/handle.api.error";
 import { logout } from "../../../shared/utils/logout";
 import { useLogout } from "../../auth/hooks/useLogout";
+import {
+  FEE_MAX,
+  FEE_MIN,
+  descriptionProblem,
+  feeProblem,
+  qualificationsProblem,
+  splitQualifications,
+} from "../../faculty-form/utils/faculty.rules";
 
 const STATUS_LABEL: Record<string, string> = {
   approved: "Live on Mentor Live",
@@ -20,7 +28,6 @@ const STATUS_LABEL: Record<string, string> = {
   rejected: "Needs changes",
 };
 
-const MAX_FEE = 100000;
 const DEMO_URL_RE = /^https?:\/\/\S+$/;
 
 const inputCls = (error?: string) =>
@@ -190,15 +197,14 @@ function EditProfileForm({
 
   const validate = () => {
     const e: Record<string, string> = {};
-    const quals = qualifications.split(",").map((q) => q.trim()).filter(Boolean);
-    if (quals.length === 0) e.qualifications = "Add at least one qualification";
-    if (quals.length > 10) e.qualifications = "Use at most 10 qualifications";
-    if (description.trim().length < 10) e.description = "Write at least 10 characters";
-    if (description.trim().length > 500) e.description = "Keep it under 500 characters";
+    const qualificationsError = qualificationsProblem(splitQualifications(qualifications));
+    if (qualificationsError) e.qualifications = qualificationsError;
+    const descriptionError = descriptionProblem(description);
+    if (descriptionError) e.description = descriptionError;
     if (demoClass.trim() && !DEMO_URL_RE.test(demoClass.trim())) e.demoClass = "Enter a full link starting with https://";
     for (const s of profile.subjects) {
-      const n = Number(fees[s.variantId]);
-      if (!Number.isFinite(n) || n < 1 || n > MAX_FEE) e[s.variantId] = `Fee must be between 1 and ${MAX_FEE}`;
+      const feeError = feeProblem(Number(fees[s.variantId]));
+      if (feeError) e[s.variantId] = feeError;
     }
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -212,7 +218,7 @@ function EditProfileForm({
     try {
       setSaving(true);
       const payload: MyFacultyUpdatePayload = {
-        qualifications: qualifications.split(",").map((q) => q.trim()).filter(Boolean),
+        qualifications: splitQualifications(qualifications),
         description: description.trim(),
         demoClass: demoClass.trim(),
         subjects: profile.subjects.map((s) => ({ variantId: s.variantId, price: Number(fees[s.variantId]) })),
@@ -220,8 +226,6 @@ function EditProfileForm({
       if (imageFile) {
         const uploaded = await uploadToCloudinary({
           file: imageFile,
-          uploadPreset: "faculties",
-          cloudName: import.meta.env.VITE_CLOUDINARY_NAME,
         });
         payload.image = { url: uploaded.url, publicId: uploaded.publicId };
       }
@@ -289,8 +293,8 @@ function EditProfileForm({
               </span>
               <input
                 type="number"
-                min={1}
-                max={MAX_FEE}
+                min={FEE_MIN}
+                max={FEE_MAX}
                 className={`${inputCls(errors[s.variantId])} w-28`}
                 value={fees[s.variantId] ?? ""}
                 onChange={(e) => setFees((prev) => ({ ...prev, [s.variantId]: e.target.value }))}

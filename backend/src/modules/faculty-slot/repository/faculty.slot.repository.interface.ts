@@ -11,6 +11,12 @@ export interface IFacultySlotRepository {
   /** Bulk-create slots (used during faculty creation and addSlots) */
   createMany(slots: FacultySlotCreationProps[]): Promise<void>;
 
+  /** True when a booking uses this faculty or any of its slots. */
+  hasBookingsForFaculty(facultyId: string): Promise<boolean>;
+
+  /** Removes all slots of a faculty (only when it has no bookings). */
+  deleteAllByFaculty(facultyId: string): Promise<void>;
+
   /** Find a single slot by its _id */
   findById(slotId: string): Promise<FacultySlot | null>;
 

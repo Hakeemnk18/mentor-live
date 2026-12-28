@@ -7,6 +7,7 @@ import { createOneTimeToken } from "../../../core/utils/one.time.token.js";
 import type { IUserRepository } from "../../user/repositories/user.repository.interface.js";
 import { User } from "../../user/entities/user.entity.js";
 import type { Faculty } from "../entities/faculty.entity.js";
+import type { IFacultyRepository } from "../repository/faculty.repository.interface.js";
 
 /** How long a set-password link works */
 const SET_PASSWORD_LINK_HOURS = 24;
@@ -24,6 +25,9 @@ export class FacultyAccountService {
   constructor(
     @inject("IUserRepository")
     private readonly _userRepository: IUserRepository,
+
+    @inject("IFacultyRepository")
+    private readonly _facultyRepository: IFacultyRepository,
   ) {}
 
   async createSetPasswordLink(faculty: Faculty, now: Date = new Date()): Promise<string> {
@@ -35,11 +39,20 @@ export class FacultyAccountService {
 
     let user: User;
     if (existing) {
-      // only this tutor's own login can be refreshed; any other account with the email blocks approval
-      if (existing.role !== "faculty" || existing.facultyId !== faculty.id) {
+      if (existing.role !== "faculty") {
+        // an admin or student login with this email: a different person, so approval stops
         throw new CustomError(ResponseMessages.FACULTY_EMAIL_IN_USE, HttpStatusCode.CONFLICT);
       }
-      user = existing;
+      if (existing.facultyId === faculty.id) {
+        user = existing;
+      } else {
+        // a tutor login linked to another faculty record: relink it only if that record is gone (an orphan)
+        const linkedFaculty = existing.facultyId ? await this._facultyRepository.findById(existing.facultyId) : null;
+        if (linkedFaculty) {
+          throw new CustomError(ResponseMessages.FACULTY_EMAIL_IN_USE, HttpStatusCode.CONFLICT);
+        }
+        user = new User({ ...existing, name: faculty.name, facultyId: faculty.id });
+      }
     } else {
       user = await this._userRepository.create(
         new User({

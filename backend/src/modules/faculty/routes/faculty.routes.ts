@@ -4,7 +4,13 @@ import { Authenticate } from "../../../infrastructure/middileware/auth.middlewar
 import { authorizeRoles } from "../../../infrastructure/middileware/role.middleware.js";
 import { FacultyController } from "../controller/faculty.controller.js";
 import { FacultyApplicationController } from "../controller/faculty.application.controller.js";
-import { facultyApplicationLimiter, facultyLoginLimiter } from "../../../config/rate.limit.js";
+import { FacultyDraftController } from "../controller/faculty.draft.controller.js";
+import {
+  facultyApplicationLimiter,
+  facultyLoginLimiter,
+  otpSendLimiter,
+  otpVerifyLimiter,
+} from "../../../config/rate.limit.js";
 import { FacultyAccountController } from "../controller/faculty.account.controller.js";
 import { FeeChangeController } from "../controller/faculty.fee.change.controller.js";
 
@@ -20,16 +26,57 @@ const facultyController = container.resolve(FacultyController);
 // public: faculty sign-up (no login). Rate limited per device.
 const applicationController = container.resolve(FacultyApplicationController);
 
-router.post('/applications/code', facultyApplicationLimiter,
+// Each code route has a per-number limit (otpSendLimiter / otpVerifyLimiter) and a per-device limit.
+router.post('/applications/code', facultyApplicationLimiter, otpSendLimiter,
   (req, res) => applicationController.sendCode(req, res)
 )
 
-router.post('/applications/code/verify', facultyApplicationLimiter,
+router.post('/applications/code/verify', facultyApplicationLimiter, otpVerifyLimiter,
   (req, res) => applicationController.verifyCode(req, res)
 )
 
 router.post('/applications', facultyApplicationLimiter,
   (req, res) => applicationController.submit(req, res)
+)
+
+// public draft: resume after OTP (GET), save (PUT), submit (POST). Found by the verified phone.
+router.get('/applications/draft', facultyApplicationLimiter,
+  (req, res) => applicationController.loadDraft(req, res)
+)
+
+router.put('/applications/draft', facultyApplicationLimiter,
+  (req, res) => applicationController.saveDraft(req, res)
+)
+
+router.post('/applications/draft/submit', facultyApplicationLimiter,
+  (req, res) => applicationController.submitDraft(req, res)
+)
+
+// admin: draft faculty (same multi-step form, no OTP). Must be before /:id.
+const draftController = container.resolve(FacultyDraftController);
+
+router.post('/drafts',
+  authenticate.authenticate,
+  authorizeRoles("admin"),
+  (req, res) => draftController.save(req, res)
+)
+
+router.get('/drafts/:id',
+  authenticate.authenticate,
+  authorizeRoles("admin"),
+  (req, res) => draftController.load(req, res)
+)
+
+router.put('/drafts/:id',
+  authenticate.authenticate,
+  authorizeRoles("admin"),
+  (req, res) => draftController.save(req, res)
+)
+
+router.post('/drafts/:id/submit',
+  authenticate.authenticate,
+  authorizeRoles("admin"),
+  (req, res) => draftController.submit(req, res)
 )
 
 // tutor login and first-time password (public, rate limited per device)

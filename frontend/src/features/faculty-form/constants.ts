@@ -1,5 +1,15 @@
 import type { FacultyFormOptions, StepKey } from "./types";
 
+// TEMP-TESTING: prefill the contact step with test values. Values come from VITE_TEST_EMAIL / VITE_TEST_PHONE
+// in frontend/.env, and are empty in production builds. Remove this constant and its TEMP-TESTING lines before production.
+export const TEST_CONTACT = {
+  email: import.meta.env.PROD ? "" : (import.meta.env.VITE_TEST_EMAIL ?? ""),
+  // stored as +91 followed by 10 digits, like the real field
+  phone: import.meta.env.PROD || !import.meta.env.VITE_TEST_PHONE
+    ? ""
+    : `+91${String(import.meta.env.VITE_TEST_PHONE).replace(/\D/g, "").slice(-10)}`,
+};
+
 /** Key in TimeRow.days used when every subject shares one schedule */
 export const ALL_SUBJECTS = "__all__";
 
@@ -15,7 +25,19 @@ export const STEP_META: Record<StepKey, { title: string; hint: string; fields: s
 };
 
 /** Admin: every section, as before */
-export const ADMIN_FORM_OPTIONS: FacultyFormOptions = { demoClass: true, featured: true, chapters: true, contact: false };
+export const ADMIN_FORM_OPTIONS: FacultyFormOptions = {
+  demoClass: true,
+  featured: true,
+  chapters: true,
+  contact: true,
+  verifyPhone: false,
+};
 
 /** Public sign-up: no demo class, no home-page switch, no chapter step; asks email + verified phone */
-export const PUBLIC_FORM_OPTIONS: FacultyFormOptions = { demoClass: false, featured: false, chapters: false, contact: true };
+export const PUBLIC_FORM_OPTIONS: FacultyFormOptions = {
+  demoClass: false,
+  featured: false,
+  chapters: false,
+  contact: true,
+  verifyPhone: true,
+};

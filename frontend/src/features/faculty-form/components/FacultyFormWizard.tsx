@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import toast from "react-hot-toast";
 import { AdminButton } from "../../admin/components/ui";
 import type { FacultyForm } from "../hooks/useFacultyForm";
 import { STEP_META } from "../constants";
@@ -22,6 +23,7 @@ export default function FacultyFormWizard({
   submitLabel,
   onCancel,
   onSubmit,
+  onSaveDraft,
 }: {
   form: FacultyForm;
   /** the parent is saving (disables the footer) */
@@ -30,8 +32,53 @@ export default function FacultyFormWizard({
   submitLabel: string;
   onCancel: () => void;
   onSubmit: () => void;
+  /** Create only: saves the form as a draft at the given step. Returns true when it was saved. */
+  onSaveDraft?: (step: number) => Promise<boolean>;
 }) {
-  const isLoading = saving || form.uploading || form.chapterWorking;
+  const [draftBusy, setDraftBusy] = useState(false);
+  const isLoading = saving || form.uploading || form.chapterWorking || draftBusy;
+
+  /* Save draft: small checks, then save. Stays on the step. */
+  const saveDraft = async () => {
+    if (!onSaveDraft) return;
+    const problem = form.draftCheck();
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+    setDraftBusy(true);
+    try {
+      await onSaveDraft(form.step);
+    } finally {
+      setDraftBusy(false);
+    }
+  };
+
+  /* Next: validate this step, save in the background, and move on only if the save worked. */
+  const nextStep = async () => {
+    if (!onSaveDraft) {
+      form.goNext();
+      return;
+    }
+    if (!form.validateStep()) return;
+    const problem = form.draftCheck();
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+    setDraftBusy(true);
+    try {
+      const next = Math.min(form.step + 1, form.lastStep);
+      // the draft is stored at the step the tutor moves to, so a resume opens there
+      const saved = await onSaveDraft(next);
+      if (saved) form.goToStep(next);
+    } finally {
+      setDraftBusy(false);
+    }
+  };
+
+  /* Public: a draft can only be saved once the phone is verified */
+  const draftLocked = form.options.verifyPhone && !form.phoneVerified;
 
   /* each step starts at the top of the body */
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -67,8 +114,20 @@ export default function FacultyFormWizard({
               {form.uploading ? "Uploading…" : saving ? "Saving…" : "Save changes"}
             </AdminButton>
           )}
+          {/* Create: save as a draft from the Profile step on (no full check; stays on this step).
+              The contact step has no button: the draft is stored as soon as the number is verified. */}
+          {form.mode === "create" && onSaveDraft && form.stepKey !== "contact" && form.step < form.lastStep && (
+            <AdminButton
+              variant="soft"
+              onClick={saveDraft}
+              disabled={isLoading || draftLocked}
+              title={draftLocked ? "Verify your mobile number first" : undefined}
+            >
+              {draftBusy ? "Saving…" : "Save draft"}
+            </AdminButton>
+          )}
           {form.step < form.lastStep ? (
-            <AdminButton onClick={form.goNext} disabled={isLoading}>
+            <AdminButton onClick={nextStep} disabled={isLoading || draftLocked}>
               {form.stepKey === "chapters" && form.chapterSlots.length === 0 ? "Skip" : "Next"}
             </AdminButton>
           ) : (

@@ -166,8 +166,6 @@ export default function BlogModal({
         setUploading(true);
         const uploaded = await uploadToCloudinary({
           file: form.imageFile,
-          uploadPreset: "banners",
-          cloudName: import.meta.env.VITE_CLOUDINARY_NAME,
         });
         setUploading(false);
         finalImage = { url: uploaded.url, publicId: uploaded.publicId };

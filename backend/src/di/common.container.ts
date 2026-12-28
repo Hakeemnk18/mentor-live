@@ -11,7 +11,7 @@ import type { INotificationService } from "../core/ports/notification.service.in
 import { WhatsAppNotificationService } from "../infrastructure/services/notification.service.js";
 import { ConsoleNotificationService } from "../infrastructure/services/console.notification.service.js";
 import { IEmailService } from "../core/ports/email.service.interface.js";
-import { ConsoleEmailService } from "../infrastructure/services/console.email.service.js";
+import { ResendEmailService } from "../infrastructure/services/resend.email.service.js";
 import { env } from "../config/env.js";
 
 
@@ -37,9 +37,9 @@ container.register<INotificationService>("INotificationService", {
     useClass: env.NOTIFICATION_CHANNEL === "whatsapp" ? WhatsAppNotificationService : ConsoleNotificationService
 })
 
-// Email channel: console until Resend is set up (swap the class here, nothing else changes)
+// Email: sent through Resend. Nothing is printed to the log (approval emails carry a login link).
 container.register<IEmailService>("IEmailService", {
-    useClass: ConsoleEmailService
+    useClass: ResendEmailService
 })
 
 // container.register<IRandomTokenService>("IRandomTokenService", {

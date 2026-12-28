@@ -164,3 +164,22 @@
   .ml-reveal.ml-in, .ml-stagger.ml-in > * { animation: none; }
   .ml-site [class*="animate-ml-"] { animation: none !important; }
 }
+
+/* Pulsing ring behind the tutor sign-up button (decorative). Needs position: relative + isolate. */
+@keyframes mlRing {
+  0%   { transform: scale(1);    opacity: 0.55; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+.ml-cta-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--color-ml-coral);
+  animation: mlRing 1.9s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-cta-ring::before { animation: none; display: none; }
+}

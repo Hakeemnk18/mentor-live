@@ -1,27 +1,35 @@
 import type { CloudinaryUploadResult } from "../types/common.types";
+import { getUploadSignature, type UploadSignature } from "../../api/media.api";
+
 type UploadOptions = {
   file: File;
-  uploadPreset: string;
-  cloudName: string;
   onProgress?: (percent: number) => void;
+  /** Where the permit comes from. Defaults to the logged-in admin/tutor signature. */
+  getPermit?: () => Promise<UploadSignature>;
 };
 
-export const uploadToCloudinary = ({
+// Uploads an image to Cloudinary using a signature from our backend.
+// The backend decides the preset and folder, so callers only pass the file.
+export const uploadToCloudinary = async ({
   file,
-  uploadPreset,
-  cloudName,
   onProgress,
+  getPermit = getUploadSignature,
 }: UploadOptions): Promise<CloudinaryUploadResult> => {
+  const permit = await getPermit();
+
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const formData = new FormData();
 
     formData.append("file", file);
-    formData.append("upload_preset", uploadPreset);
+    formData.append("api_key", permit.apiKey);
+    formData.append("timestamp", String(permit.timestamp));
+    formData.append("upload_preset", permit.uploadPreset);
+    formData.append("signature", permit.signature);
 
     xhr.open(
       "POST",
-      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`
+      `https://api.cloudinary.com/v1_1/${permit.cloudName}/image/upload`
     );
 
     xhr.upload.onprogress = (e) => {

@@ -2,7 +2,7 @@ import { HttpStatusCode } from "../../../core/constants/http.status.codes.js";
 import { ResponseMessages } from "../../../core/constants/response.message.js";
 import { CustomError } from "../../../core/errors/custom.error.js";
 import type { ImageValue } from "../../../core/shared/type/image.type.js";
-import { FACULTY_STATUS, type FacultyStatus } from "../infrastructure/faculty.public.filter.js";
+import { FACULTY_STATUS, HIDDEN_STATUSES, type FacultyStatus } from "../infrastructure/faculty.public.filter.js";
 import type {
   ChapterSlotProps,
   FacultyProps,
@@ -64,7 +64,7 @@ export class Faculty {
 
   /** Visible on the website and bookable. Mirrors publicFacultyFilter(). */
   isPublic(): boolean {
-    return !this.isDeleted && this.status !== FACULTY_STATUS.PENDING && this.status !== FACULTY_STATUS.REJECTED;
+    return !this.isDeleted && !HIDDEN_STATUSES.includes(this.status);
   }
 
   /** Only a pending request can be reviewed; approved or rejected ones are final. */

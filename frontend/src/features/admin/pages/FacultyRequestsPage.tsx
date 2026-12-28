@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import AdminPageContainer from "../../../shared/components/AdminPageContainer";
 import Pagination from "../../../shared/components/Pagination";
@@ -7,34 +6,15 @@ import { AdminTable } from "../components/AdminTable";
 import type { Column } from "../components/AdminTable";
 import { AdminPageActions } from "../components/AdminPageActions";
 import ConfirmModal from "../components/ConfirmModal";
-import FeeChangesPanel from "../components/FeeChangesPanel";
-import {
-  AdminBadge,
-  AdminButton,
-  AdminField,
-  AdminFilter,
-  AdminFilterBar,
-  AdminModal,
-  AdminPageSize,
-  AdminSearchInput,
-  AdminTabs,
-  adminInputCls,
-} from "../components/ui";
-import {
-  approveFacultyRequest,
-  getFacultyRequests,
-  rejectFacultyRequest,
-} from "../../../api/faculty.api";
+import { AdminBadge, AdminButton, AdminField, AdminModal, adminInputCls } from "../components/ui";
+import { approveFacultyRequest, getFacultyRequests, rejectFacultyRequest } from "../../../api/faculty.api";
 import { handleApiError } from "../../../shared/utils/handle.api.error";
-import type {
-  FacultyRequestCounts,
-  FacultyRequestRow,
-  FacultyRequestStatus,
-} from "../../../shared/types/faculty.types";
+import type { FacultyRequestRow, FacultyRequestStatus } from "../../../shared/types/faculty.types";
 
-type TabValue = FacultyRequestStatus | "all";
+const LIMIT = 10;
 
 const STATUS_LABEL: Record<FacultyRequestStatus, { label: string; tone: "warning" | "success" | "danger" }> = {
+  draft: { label: "Draft", tone: "warning" },
   pending: { label: "Pending", tone: "warning" },
   approved: { label: "Approved", tone: "success" },
   rejected: { label: "Rejected", tone: "danger" },
@@ -45,18 +25,11 @@ const fmtDate = (iso: string | null) =>
     ? new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
     : "—";
 
-/** Admin "Faculty requests": every tutor sign-up, with accept and reject for pending ones. */
+/** Admin "Faculty requests": public sign-ups that are still open. Accept or reject the pending ones. */
 export default function FacultyRequestsPage() {
-  const navigate = useNavigate();
-
-  const [tab, setTab] = useState<TabValue>("pending");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
-
   const [rows, setRows] = useState<FacultyRequestRow[]>([]);
   const [total, setTotal] = useState(0);
-  const [counts, setCounts] = useState<FacultyRequestCounts>({ pending: 0, approved: 0, rejected: 0 });
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   const [approveRow, setApproveRow] = useState<FacultyRequestRow | null>(null);
@@ -64,26 +37,20 @@ export default function FacultyRequestsPage() {
   const [rejectReason, setRejectReason] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const totalPages = Math.max(1, Math.ceil(total / LIMIT));
 
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await getFacultyRequests({
-        status: tab,
-        search: search || undefined,
-        page,
-        limit,
-      });
+      const res = await getFacultyRequests({ page, limit: LIMIT });
       setRows(res.data);
       setTotal(res.total);
-      setCounts(res.counts);
     } catch (err) {
       handleApiError(err);
     } finally {
       setLoading(false);
     }
-  }, [tab, search, page, limit]);
+  }, [page]);
 
   useEffect(() => {
     load();
@@ -131,12 +98,20 @@ export default function FacultyRequestsPage() {
       label: "Faculty",
       render: (r) => (
         <div className="flex items-center gap-3">
-          <img
-            src={r.image?.url}
-            alt={r.name}
-            className="w-14 aspect-[7/5] h-auto max-w-none shrink-0 rounded-lg object-cover border border-[#E4DDF2]"
-          />
-          <span className="font-medium">{r.name}</span>
+          {r.image?.url ? (
+            <img
+              src={r.image.url}
+              alt={r.name}
+              className="w-14 aspect-[7/5] h-auto max-w-none shrink-0 rounded-lg object-cover border border-[#E4DDF2]"
+            />
+          ) : (
+            <div className="w-14 aspect-[7/5] h-auto shrink-0 rounded-lg border border-dashed border-[#E4DDF2] bg-[#FAF8FE]" />
+          )}
+          {r.name ? (
+            <span className="font-medium">{r.name}</span>
+          ) : (
+            <span className="text-sm italic text-gray-400">No name yet</span>
+          )}
         </div>
       ),
     },
@@ -176,6 +151,24 @@ export default function FacultyRequestsPage() {
       },
     },
     {
+      key: "completion",
+      label: "Completion",
+      render: (r) => (
+        <div
+          className="flex items-center gap-1.5"
+          title={`${r.completion ?? 0}% of the form filled in`}
+        >
+          <div className="h-1 w-12 sm:w-16 rounded-full bg-[#EFE9FA] overflow-hidden">
+            <div
+              className={`h-full rounded-full ${(r.completion ?? 0) === 100 ? "bg-[#6D35D9]" : "bg-[#CBB9F0]"}`}
+              style={{ width: `${r.completion ?? 0}%` }}
+            />
+          </div>
+          <span className="text-[11px] font-semibold text-[#2A1650] tabular-nums">{r.completion ?? 0}%</span>
+        </div>
+      ),
+    },
+    {
       key: "review",
       label: "Review",
       render: (r) =>
@@ -203,60 +196,8 @@ export default function FacultyRequestsPage() {
     <AdminPageContainer>
       <AdminPageActions title="Faculty requests" actions={[]} />
 
-      <FeeChangesPanel />
-
-      <div className="mb-4">
-        <AdminTabs<TabValue>
-          label="Request status"
-          value={tab}
-          onChange={(v) => {
-            setPage(1);
-            setTab(v);
-          }}
-          tabs={[
-            { value: "pending", label: `Pending (${counts.pending})` },
-            { value: "approved", label: `Approved (${counts.approved})` },
-            { value: "rejected", label: `Rejected (${counts.rejected})` },
-            { value: "all", label: "All" },
-          ]}
-        />
-      </div>
-
-      <AdminFilterBar
-        canClear={!!search}
-        onClear={() => {
-          setSearch("");
-          setPage(1);
-        }}
-      >
-        <AdminFilter label="Search" wide>
-          <AdminSearchInput
-            value={search}
-            onChange={(v) => {
-              setPage(1);
-              setSearch(v);
-            }}
-            placeholder="Search by name…"
-          />
-        </AdminFilter>
-        <AdminFilter label="Rows per page" width="sm:w-32">
-          <AdminPageSize
-            value={limit}
-            onChange={(n) => {
-              setPage(1);
-              setLimit(n);
-            }}
-          />
-        </AdminFilter>
-      </AdminFilterBar>
-
-      <AdminTable
-        loading={loading}
-        data={rows}
-        columns={columns}
-        actions={[{ label: "View", onClick: (row) => navigate(`/admin/faculty/${row.id}`) }]}
-        getRowId={(row) => row.id}
-      />
+      {/* table stays on screen while loading, so it never jumps */}
+      <AdminTable loading={loading} data={rows} columns={columns} getRowId={(row) => row.id} />
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
 

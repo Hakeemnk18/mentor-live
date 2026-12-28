@@ -1,10 +1,6 @@
 import { timeStringToISOSlot } from "../features/faculty-form/utils/schedule.utils";
 import axiosInstance from "./axios.instance";
-import type {
-  FacultyRequestCounts,
-  FacultyRequestRow,
-  FacultyRequestStatus,
-} from "../shared/types/faculty.types";
+import type { FacultyRequestRow, FacultyRequestStatus } from "../shared/types/faculty.types";
 
 import type {
   CreateFacultyPayload,
@@ -62,16 +58,21 @@ export const createFaculty = async (payload: CreateFacultyPayload) => {
 
 /* ---------- Public tutor sign-up (no login) ---------- */
 
-/** Sends a 6-digit code. `alreadyVerified` = this phone passed the code check before, no code is sent. */
+/**
+ * Sends a 6-digit code. `alreadyVerified` = this phone passed the code check before, no code is sent.
+ * The server refuses an email that already has a login (409), before any code is sent.
+ */
 export const sendFacultyApplicationCode = async (
-  phoneNumber: string
+  phoneNumber: string,
+  email: string
 ): Promise<{ alreadyVerified: boolean }> => {
-  const res = await axiosInstance.post("/faculties/applications/code", { phoneNumber });
+  const res = await axiosInstance.post("/faculties/applications/code", { phoneNumber, email });
   return { alreadyVerified: !!res.data?.alreadyVerified };
 };
 
-export const verifyFacultyApplicationCode = async (phoneNumber: string, otp: string) => {
-  const res = await axiosInstance.post("/faculties/applications/code/verify", { phoneNumber, otp });
+/** Checks the code. On success the server saves the phone and the email on the tutor's draft. */
+export const verifyFacultyApplicationCode = async (phoneNumber: string, otp: string, email: string) => {
+  const res = await axiosInstance.post("/faculties/applications/code/verify", { phoneNumber, otp, email });
   return res.data;
 };
 
@@ -83,6 +84,60 @@ export const submitFacultyApplication = async (
   return res.data;
 };
 
+/** A saved draft as the server returns it. `data` is null when the record is no longer a draft. */
+export type FacultyDraftLoad = {
+  found: boolean;
+  id?: string;
+  status?: FacultyRequestStatus;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  step?: number | null;
+  data?: Record<string, unknown> | null;
+  rejectionReason?: string | null;
+};
+
+/** Public: after the OTP, load the saved draft for this phone (if any). */
+export const loadFacultyDraft = async (phoneNumber: string): Promise<FacultyDraftLoad> => {
+  const res = await axiosInstance.get("/faculties/applications/draft", { params: { phoneNumber } });
+  return res.data;
+};
+
+/** Public: save the form as a draft (Save button, or Next in the background). */
+export const saveFacultyDraft = async (body: {
+  phoneNumber: string;
+  contactEmail?: string;
+  step: number;
+  data: Record<string, unknown>;
+}): Promise<{ id: string }> => {
+  const res = await axiosInstance.put("/faculties/applications/draft", body);
+  return res.data;
+};
+
+/** Admin: save a draft. No id creates one; with an id it updates that draft. Returns the id. */
+export const saveAdminFacultyDraft = async (
+  body: {
+    id?: string;
+    contactEmail?: string;
+    contactPhone?: string;
+    step: number;
+    data: Record<string, unknown>;
+  },
+): Promise<{ id: string }> => {
+  const res = body.id
+    ? await axiosInstance.put(`/faculties/drafts/${body.id}`, body)
+    : await axiosInstance.post("/faculties/drafts", body);
+  return res.data;
+};
+
+/** Admin: submit a draft (full rules). Status becomes approved. */
+export const submitAdminFacultyDraft = async (
+  id: string,
+  createLogin: boolean,
+): Promise<{ id: string; setPasswordUrl: string | null }> => {
+  const res = await axiosInstance.post(`/faculties/drafts/${id}/submit`, { createLogin });
+  return res.data;
+};
+
 export const updateFaculty = async (
   id: string,
   payload: UpdateFacultyPayload
@@ -91,13 +146,11 @@ export const updateFaculty = async (
   return res.data;
 };
 
-/** Admin: sign-up requests for the "Faculty requests" tab. */
+/** Admin: open public sign-up requests for the "Faculty requests" page. */
 export const getFacultyRequests = async (params: {
-  status: FacultyRequestStatus | "all";
-  search?: string;
   page: number;
   limit: number;
-}): Promise<{ data: FacultyRequestRow[]; total: number; counts: FacultyRequestCounts }> => {
+}): Promise<{ data: FacultyRequestRow[]; total: number }> => {
   const res = await axiosInstance.get("/faculties/requests", { params });
   return res.data;
 };

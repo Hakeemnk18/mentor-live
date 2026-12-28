@@ -166,8 +166,6 @@ export default function BannerModal({
     slot.file
       ? uploadToCloudinary({
           file: slot.file,
-          uploadPreset: "banners",
-          cloudName: import.meta.env.VITE_CLOUDINARY_NAME,
         })
       : slot.payload;
 

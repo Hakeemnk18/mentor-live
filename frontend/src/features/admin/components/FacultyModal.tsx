@@ -1,4 +1,8 @@
-﻿import type { FacultyModalData } from "../../../shared/types/faculty.types";
+﻿import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
+import type { FacultyModalData } from "../../../shared/types/faculty.types";
+import { handleApiError } from "../../../shared/utils/handle.api.error";
+import { saveAdminFacultyDraft, submitAdminFacultyDraft, type FacultyDraftLoad } from "../../../api/faculty.api";
 import { useFacultyForm } from "../../faculty-form/hooks/useFacultyForm";
 import FacultyFormWizard from "../../faculty-form/components/FacultyFormWizard";
 import { ADMIN_FORM_OPTIONS } from "../../faculty-form/constants";
@@ -18,12 +22,17 @@ type Props = {
   classes: { _id: string; name: string }[];
   saving: boolean;
   onClose: () => void;
-  onSubmit: (payload: FacultySubmitPayload) => Promise<void>;
+  /** Edit only: saves the changes to the faculty */
+  onSubmit?: (payload: FacultySubmitPayload) => Promise<void>;
+  /** Create only: a saved draft to continue (from the requests tab) */
+  draft?: FacultyDraftLoad | null;
+  /** Create only: called after the faculty is created, so the parent can refresh its list */
+  onCreated?: () => void;
 };
 
 /**
  * Admin add / edit faculty. A frame around the shared faculty form (see features/faculty-form).
- * Admin sees every section: demo class, home-page switch, chapter classes.
+ * Create: Save draft keeps the work; Submit creates the faculty as approved (optionally with a login).
  */
 export default function FacultyModal({
   open,
@@ -35,7 +44,23 @@ export default function FacultyModal({
   saving,
   onClose,
   onSubmit,
+  draft,
+  onCreated,
 }: Props) {
+  const createMode = mode === "create";
+
+  /** The draft this creation is saved under (set on the first save). */
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [createLogin, setCreateLogin] = useState(false);
+  const [createBusy, setCreateBusy] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setDraftId(draft?.id ?? null);
+      setCreateLogin(false);
+    }
+  }, [open, draft]);
+
   const form = useFacultyForm({
     open,
     mode,
@@ -44,17 +69,71 @@ export default function FacultyModal({
     syllabuses,
     classes,
     options: ADMIN_FORM_OPTIONS,
+    draft: createMode ? draft ?? null : null,
   });
 
   if (!open) return null;
 
-  const isLoading = saving || form.uploading || form.chapterWorking;
+  const busy = saving || createBusy;
+  const isLoading = busy || form.uploading || form.chapterWorking;
 
-  const handleSubmit = async () => {
+  /** Save draft: keeps the form as it is now. No full check. */
+  const saveDraft = async (step: number = form.step): Promise<boolean> => {
+    try {
+      const data = await form.buildDraftData();
+      const saved = await saveAdminFacultyDraft({
+        id: draftId ?? undefined,
+        contactEmail: form.contactEmail.trim().toLowerCase() || undefined,
+        contactPhone: form.contactPhone || undefined,
+        step,
+        data,
+      });
+      setDraftId(saved.id);
+      toast.success("Draft saved");
+      return true;
+    } catch (err) {
+      handleApiError(err);
+      return false;
+    }
+  };
+
+  /** Create: full check, then save the complete form and submit the draft (approved). */
+  const submitCreate = async () => {
     const payload = await form.buildPayload();
     if (!payload) return;
     try {
-      await onSubmit(payload);
+      setCreateBusy(true);
+      const draftBody = await form.buildDraftData();
+      const saved = await saveAdminFacultyDraft({
+        id: draftId ?? undefined,
+        contactEmail: payload.contactEmail,
+        contactPhone: payload.contactPhone,
+        step: form.lastStep,
+        data: { ...draftBody, subjectSlots: payload.subjectSlots },
+      });
+      setDraftId(saved.id);
+
+      const result = await submitAdminFacultyDraft(saved.id, createLogin);
+      if (result.setPasswordUrl) {
+        await navigator.clipboard?.writeText(result.setPasswordUrl).catch(() => undefined);
+        toast.success("Faculty created. Set-password link copied.");
+      } else {
+        toast.success("Faculty created");
+      }
+      onCreated?.();
+    } catch (err) {
+      handleApiError(err);
+    } finally {
+      setCreateBusy(false);
+    }
+  };
+
+  /** Edit: full check, then the parent saves the changes. */
+  const submitEdit = async () => {
+    const payload = await form.buildPayload();
+    if (!payload) return;
+    try {
+      await onSubmit?.(payload);
     } catch {
       // the page shows the error
     }
@@ -68,7 +147,7 @@ export default function FacultyModal({
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-[#EFE9FA] px-4 sm:px-6 py-4">
           <h2 className="text-base font-semibold text-[#2A1650]">
-            {mode === "create" ? "Add a new faculty" : "Edit faculty"}
+            {createMode ? "Add a new faculty" : "Edit faculty"}
           </h2>
           <button
             type="button"
@@ -82,12 +161,26 @@ export default function FacultyModal({
           </button>
         </div>
 
+        {/* Create: on the summary step, the admin can also create the tutor login */}
+        {createMode && form.stepKey === "summary" && (
+          <label className="flex items-start gap-2 px-4 sm:px-6 pt-3 text-sm text-[#2A1650] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={createLogin}
+              onChange={(e) => setCreateLogin(e.target.checked)}
+              className="mt-1"
+            />
+            <span>Create the tutor login and copy a set-password link (uses the email above)</span>
+          </label>
+        )}
+
         <FacultyFormWizard
           form={form}
-          saving={saving}
-          submitLabel={mode === "create" ? "Create faculty" : "Save changes"}
+          saving={busy}
+          submitLabel={createMode ? "Create faculty" : "Save changes"}
           onCancel={onClose}
-          onSubmit={handleSubmit}
+          onSubmit={createMode ? submitCreate : submitEdit}
+          onSaveDraft={createMode ? saveDraft : undefined}
         />
       </div>
     </div>

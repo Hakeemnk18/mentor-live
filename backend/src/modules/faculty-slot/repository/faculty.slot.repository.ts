@@ -14,6 +14,7 @@ import type {
 } from "../types/faculty.slot.type.js";
 import { dayOrder, type Weekday } from "../../../core/shared/type/weekday.type.js";
 import { toMinutes } from "../../../core/utils/validate.time.slot.js";
+import { BookingModel } from "../../booking/infrastructure/booking.schema.js";
 
 /** Mon → Sun, then by time of day (Mongo would sort day names alphabetically). */
 const byDayThenTime = (a: { day?: string; time: Date }, b: { day?: string; time: Date }) =>
@@ -292,6 +293,20 @@ export class FacultySlotRepository implements IFacultySlotRepository {
       "pool.0": { $exists: true }, // pool array is non-empty
     });
     return count > 0;
+  }
+
+  /** True when any booking uses this faculty or one of its slots. Slots are not replaced then. */
+  async hasBookingsForFaculty(facultyId: string): Promise<boolean> {
+    const slotIds = await FacultySlotModel.find({ facultyId: new Types.ObjectId(facultyId) }).distinct("_id");
+    const booking = await BookingModel.exists({
+      $or: [{ facultyId: new Types.ObjectId(facultyId) }, { slotId: { $in: slotIds } }],
+    });
+    return booking !== null;
+  }
+
+  /** Removes every slot of a faculty. Only called after hasBookingsForFaculty() returned false. */
+  async deleteAllByFaculty(facultyId: string): Promise<void> {
+    await FacultySlotModel.deleteMany({ facultyId: new Types.ObjectId(facultyId) });
   }
 
   async deleteByFacultyAndVariants(

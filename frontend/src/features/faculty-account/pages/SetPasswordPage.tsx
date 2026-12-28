@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { setFacultyPassword } from "../../../api/faculty.api";
 import { handleApiError } from "../../../shared/utils/handle.api.error";
+import PasswordInput from "../../../shared/components/PasswordInput";
 
 /** Opened from the approval email. Sets the first password; the link works once. */
 export default function SetPasswordPage() {
@@ -46,24 +47,22 @@ export default function SetPasswordPage() {
         </div>
         <label className="block space-y-1">
           <span className="text-sm font-medium text-gray-700">New password</span>
-          <input
-            type="password"
+          <PasswordInput
             autoComplete="new-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full h-10 px-3 rounded-lg border border-[#E4DDF2] text-[#2A1650] focus:outline-none focus:border-[#6D35D9]"
+            inputClassName="w-full h-10 px-3 rounded-lg border border-[#E4DDF2] text-[#2A1650] focus:outline-none focus:border-[#6D35D9]"
           />
         </label>
         <label className="block space-y-1">
           <span className="text-sm font-medium text-gray-700">Confirm password</span>
-          <input
-            type="password"
+          <PasswordInput
             autoComplete="new-password"
             required
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            className="w-full h-10 px-3 rounded-lg border border-[#E4DDF2] text-[#2A1650] focus:outline-none focus:border-[#6D35D9]"
+            inputClassName="w-full h-10 px-3 rounded-lg border border-[#E4DDF2] text-[#2A1650] focus:outline-none focus:border-[#6D35D9]"
           />
         </label>
         {error && <p className="text-xs text-red-500">{error}</p>}

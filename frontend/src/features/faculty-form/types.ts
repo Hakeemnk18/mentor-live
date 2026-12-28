@@ -57,8 +57,10 @@ export type FacultyFormOptions = {
   featured: boolean;
   /** Chapter-wise classes step (admin create only). */
   chapters: boolean;
-  /** Contact step: email + phone verified by a code (public sign-up only). */
+  /** Contact step: email and WhatsApp number (admin and public). */
   contact: boolean;
+  /** The phone must pass an OTP check (public sign-up only). Admin enters it without a code. */
+  verifyPhone: boolean;
 };
 
 /** The payload the admin create/edit and the public application both send. */

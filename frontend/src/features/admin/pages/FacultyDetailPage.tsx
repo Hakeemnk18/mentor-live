@@ -418,6 +418,8 @@ export default function FacultyDetailPage() {
             <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 sm:gap-y-4">
               <InfoItem label="Name" value={faculty.name} />
               <InfoItem label="Qualifications" value={faculty.qualifications.join(", ")} />
+              <InfoItem label="Email" value={faculty.contactEmail || "—"} />
+              <InfoItem label="Phone" value={faculty.contactPhone ? `+${faculty.contactPhone.replace(/^\+/, "")}` : "—"} />
               <div className="sm:col-span-2">
                 <InfoItem label="Description" value={faculty.description} />
               </div>

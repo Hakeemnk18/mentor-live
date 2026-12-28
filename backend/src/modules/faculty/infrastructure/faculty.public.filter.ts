@@ -6,6 +6,8 @@
  * `status: "approved"`: no data migration is needed to keep today's faculty live.
  */
 export const FACULTY_STATUS = {
+  /** Saved but not finished. Only the admin sees it. */
+  DRAFT: "draft",
   PENDING: "pending",
   APPROVED: "approved",
   REJECTED: "rejected",
@@ -13,13 +15,16 @@ export const FACULTY_STATUS = {
 
 export type FacultyStatus = (typeof FACULTY_STATUS)[keyof typeof FACULTY_STATUS];
 
+/** Statuses that are never shown on the website or in the admin Faculty table. */
+export const HIDDEN_STATUSES: FacultyStatus[] = [FACULTY_STATUS.DRAFT, FACULTY_STATUS.PENDING, FACULTY_STATUS.REJECTED];
+
 /**
  * Only approved faculty (pending and rejected excluded). Used by the admin Faculty table,
  * so sign-up requests appear only on the "Faculty requests" tab until they are accepted.
  * Deleted (inactive) faculty are still listed; the table shows them as inactive.
  */
 export function approvedStatusFilter(): Record<string, unknown> {
-  return { status: { $nin: [FACULTY_STATUS.PENDING, FACULTY_STATUS.REJECTED] } };
+  return { status: { $nin: HIDDEN_STATUSES } };
 }
 
 /**
@@ -33,6 +38,6 @@ export function publicFacultyFilter(extra: Record<string, unknown> = {}): Record
   return {
     ...extra,
     isDeleted: false,
-    status: { $nin: [FACULTY_STATUS.PENDING, FACULTY_STATUS.REJECTED] },
+    status: { $nin: HIDDEN_STATUSES },
   };
 }

@@ -1,6 +1,7 @@
 import SearchableSelect from "../../../shared/components/SearchableSelect";
 import type { FacultyForm } from "../hooks/useFacultyForm";
 import type { SubjectBlock } from "../types";
+import { FEE_MAX, FEE_MIN } from "../utils/faculty.rules";
 import { FormSection } from "./FormParts";
 
 /** Step 3: subjects, classes and fees. One card per "syllabus + subject"; "Add another subject" adds a card. */
@@ -130,7 +131,8 @@ function SubjectCard({ form, block: b, index: idx }: { form: FacultyForm; block:
             <span className="text-gray-500 text-xs">{rupee}</span>
             <input
               type="number"
-              min={1}
+              min={FEE_MIN}
+              max={FEE_MAX}
               value={b.fee || String()}
               disabled={b.customFees}
               onChange={(e) => { form.updateBlock(b.id, { fee: Number(e.target.value) || 0 }); clearFieldError("subjects"); }}
@@ -138,7 +140,7 @@ function SubjectCard({ form, block: b, index: idx }: { form: FacultyForm; block:
               className="w-24 h-9 px-2 border border-[#E4DDF2] rounded-lg bg-white text-[#2A1650] text-sm tabular-nums focus:outline-none focus:border-[#6D35D9] focus:ring-[3px] focus:ring-[#6D35D9]/15 disabled:opacity-50"
             />
             <span className="text-xs text-gray-400">
-              /hr {b.customFees ? "" : `for ${picked.length === 1 ? "this class" : `all ${picked.length} classes`}`}
+              /hr {b.customFees ? "" : `for ${picked.length === 1 ? "this class" : `all ${picked.length} classes`}`} ({rupee}{FEE_MIN} to {rupee}{FEE_MAX})
             </span>
           </div>
           {picked.length > 1 && (
@@ -166,7 +168,8 @@ function SubjectCard({ form, block: b, index: idx }: { form: FacultyForm; block:
                   <span className="text-gray-500">{rupee}</span>
                   <input
                     type="number"
-                    min={1}
+                    min={FEE_MIN}
+                    max={FEE_MAX}
                     value={b.fees[c] || String()}
                     onChange={(e) => { form.updateBlock(b.id, { fees: { ...b.fees, [c]: Number(e.target.value) || 0 } }); clearFieldError("subjects"); }}
                     className="w-16 h-7 px-1.5 border border-[#E4DDF2] rounded-md text-[#2A1650] tabular-nums focus:outline-none focus:border-[#6D35D9]"

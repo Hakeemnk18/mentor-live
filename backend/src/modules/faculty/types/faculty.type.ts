@@ -68,6 +68,24 @@ export type FacultyRequestView = {
   submittedAt: Date | null;
   reviewedAt: Date | null;
   rejectionReason: string | null;
+  /** Last completed form step (0-5). Shows how far a draft has got. */
+  draftStep: number;
+  /** 0-100: how much of the form is filled in (see draftCompletionPercent). */
+  completion: number;
+};
+
+/** A faculty record as the draft flow sees it (all statuses, including drafts). */
+export type DraftRecord = {
+  id: string;
+  name: string;
+  status: FacultyStatus;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  draftStep: number;
+  draftData: Record<string, unknown> | null;
+  rejectionHistory: { reason: string; at: Date }[];
+  rejectionReason: string | null;
+  reviewedAt: Date | null;
 };
 
 export type FacultyChapterSlotView = Omit<
@@ -100,6 +118,9 @@ export type FacultySubjectOfferingView = SubjectVariantWithSubjectView & {
 
 export interface FacultyFullAdminView extends Omit<FacultyView, "id"> {
   id: string;
+  /** Admin only: the tutor's contact details (not shown publicly) */
+  contactEmail: string | null;
+  contactPhone: string | null;
   /** Time-based slots now come from the FacultySlot collection */
   slots: FacultySlotAdminView[];
   chapterSlots: FacultyChapterSlotView[];

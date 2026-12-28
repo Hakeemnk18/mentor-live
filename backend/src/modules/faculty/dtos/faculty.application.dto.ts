@@ -1,10 +1,12 @@
 import { z } from "zod";
-import { ObjectIdSchema } from "../../../core/utils/object.id.validation.js";
 import { VerifyOtpSchema } from "../../user/dtos/otp.dto.js";
 import { FacultyProfileBase, facultyRules } from "./create.faculty.dto.js";
 
 /** Phone in E.164 format (+91…), the same rule the existing OTP uses. */
-const PhoneSchema = VerifyOtpSchema.shape.phoneNumber;
+const PhoneSchema = VerifyOtpSchema.shape.phoneNumber.regex(
+  /^\+91[6-9]\d{9}$/,
+  "Enter a valid 10-digit Indian mobile number (starts with 6, 7, 8 or 9)",
+);
 
 /** Public sign-up form. Admin-only fields (featured, status) are not in the schema, so they are dropped. */
 export const FacultyApplicationSchema = FacultyProfileBase.extend({
@@ -12,15 +14,21 @@ export const FacultyApplicationSchema = FacultyProfileBase.extend({
   demoClass: z.string().trim().url().or(z.literal("")).default(""),
   contactEmail: z.string().trim().toLowerCase().email("Enter a valid email address").max(100),
   contactPhone: PhoneSchema,
-  /** Set only when re-applying after a rejection: the rejected request this one replaces. */
-  previousRequestId: ObjectIdSchema.optional(),
 }).superRefine(facultyRules);
 
 export type FacultyApplicationDto = z.infer<typeof FacultyApplicationSchema>;
 
-export const FacultyCodeSendSchema = z.object({ phoneNumber: PhoneSchema });
+/** Phone only: used by the photo upload permit, which only proves the phone */
+export const FacultyPhoneSchema = z.object({ phoneNumber: PhoneSchema });
+
+/** Code request: the phone and the contact email (checked before a code is sent) */
+export const FacultyCodeSendSchema = FacultyPhoneSchema.extend({
+  email: z.string().trim().toLowerCase().email("Enter a valid email address").max(100),
+});
 
 export const FacultyCodeVerifySchema = z.object({
   phoneNumber: PhoneSchema,
   otp: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code"),
+  /** Saved with the phone when the code passes, so the record has both at verification */
+  email: z.string().trim().toLowerCase().email("Enter a valid email address").max(100),
 });

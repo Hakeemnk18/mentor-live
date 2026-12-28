@@ -1,12 +1,15 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { useScrollToTopOnChange } from "../../../shared/hooks/useScrollToTopOnChange";
 import { getClassesList } from "../../../api/class.api";
 import { getSyllabusList } from "../../../api/syllabus.api";
-import { submitFacultyApplication } from "../../../api/faculty.api";
+import toast from "react-hot-toast";
+import { loadFacultyDraft, saveFacultyDraft, submitFacultyApplication } from "../../../api/faculty.api";
 import { handleApiError } from "../../../shared/utils/handle.api.error";
 import { useFacultyForm } from "../hooks/useFacultyForm";
 import FacultyFormWizard from "../components/FacultyFormWizard";
+import FacultySubmittedPanel from "../components/FacultySubmittedPanel";
 import { PUBLIC_FORM_OPTIONS } from "../constants";
 
 /**
@@ -29,7 +32,30 @@ export default function JoinAsFacultyPage() {
     syllabuses: syllabusQuery.data ?? [],
     classes: classQuery.data ?? [],
     options: PUBLIC_FORM_OPTIONS,
+    loadDraftForPhone: loadFacultyDraft,
   });
+
+  /** Save draft / Next: the form is kept as a draft under this verified phone, at `step`. Returns true when saved. */
+  const handleSaveDraft = async (step: number): Promise<boolean> => {
+    try {
+      const data = await form.buildDraftData();
+      await saveFacultyDraft({
+        phoneNumber: form.contactPhone,
+        contactEmail: form.contactEmail.trim().toLowerCase() || undefined,
+        step,
+        data,
+      });
+      toast.success("Draft saved");
+      return true;
+    } catch (err) {
+      handleApiError(err);
+      return false;
+    }
+  };
+
+  /* A new wizard step or the success screen opens at the top of the card, not where the page was scrolled */
+  const cardRef = useRef<HTMLDivElement>(null);
+  useScrollToTopOnChange(cardRef, submitted ? "submitted" : form.step);
 
   const handleSubmit = async () => {
     const payload = await form.buildPayload();
@@ -55,14 +81,9 @@ export default function JoinAsFacultyPage() {
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-[#EFE9FA] overflow-hidden">
+        <div ref={cardRef} className="scroll-mt-24 bg-white rounded-2xl shadow-sm border border-[#EFE9FA] overflow-hidden">
           {submitted ? (
-            <div className="px-6 py-12 text-center space-y-2">
-              <p className="text-lg font-semibold text-[#2A1650]">Thank you, your request is in</p>
-              <p className="text-sm text-gray-500">
-                We will email you once our team has reviewed it.
-              </p>
-            </div>
+            <FacultySubmittedPanel email={form.contactEmail.trim()} onHome={() => navigate("/")} />
           ) : loading ? (
             <p className="px-6 py-12 text-center text-sm text-gray-400">Loading…</p>
           ) : (
@@ -73,6 +94,7 @@ export default function JoinAsFacultyPage() {
                 submitLabel="Send request"
                 onCancel={() => navigate("/")}
                 onSubmit={handleSubmit}
+                onSaveDraft={handleSaveDraft}
               />
             </div>
           )}

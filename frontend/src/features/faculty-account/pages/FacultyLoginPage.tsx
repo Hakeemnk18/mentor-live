@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { loginFaculty } from "../../../api/faculty.api";
 import { handleApiError } from "../../../shared/utils/handle.api.error";
+import PasswordInput from "../../../shared/components/PasswordInput";
 
 /** Tutor log in. Only approved tutors with a password get in. */
 export default function FacultyLoginPage() {
@@ -43,13 +44,12 @@ export default function FacultyLoginPage() {
         </label>
         <label className="block space-y-1">
           <span className="text-sm font-medium text-gray-700">Password</span>
-          <input
-            type="password"
+          <PasswordInput
             autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full h-10 px-3 rounded-lg border border-[#E4DDF2] text-[#2A1650] focus:outline-none focus:border-[#6D35D9]"
+            inputClassName="w-full h-10 px-3 rounded-lg border border-[#E4DDF2] text-[#2A1650] focus:outline-none focus:border-[#6D35D9]"
           />
         </label>
         <button

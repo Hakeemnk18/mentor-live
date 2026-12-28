@@ -22,7 +22,7 @@ export interface IFaculty extends Document {
   }[];
   isDeleted: boolean;
   isFeatured: boolean;
-  status: "pending" | "approved" | "rejected";
+  status: "draft" | "pending" | "approved" | "rejected";
   submittedAt?: Date;
   reviewedAt?: Date;
   reviewedBy?: Types.ObjectId;
@@ -30,15 +30,21 @@ export interface IFaculty extends Document {
   contactEmail?: string;
   contactPhone?: string;
   previousRequestId?: Types.ObjectId;
+  /** Last saved form values while the record is a draft. Slots are not built until submit. */
+  draftStep?: number;
+  draftData?: Record<string, unknown> | null;
+  /** Earlier rejections, kept when the tutor re-applies on the same record. */
+  rejectionHistory?: { reason: string; at: Date }[];
   pendingFees?: { prices: { variantId: Types.ObjectId; price: number }[]; submittedAt: Date } | null;
   feeChangeRejectionReason?: string | null;
 }
 
 const facultySchema = new Schema<IFaculty>(
   {
+    /* A draft may be saved before these are filled in. Every other status needs them. */
     name: {
       type: String,
-      required: true,
+      required: function (this: IFaculty) { return this.status !== "draft"; },
       trim: true,
       index: true,
     },
@@ -50,7 +56,7 @@ const facultySchema = new Schema<IFaculty>(
 
     description: {
       type: String,
-      required: true,
+      required: function (this: IFaculty) { return this.status !== "draft"; },
       trim: true,
     },
 
@@ -62,12 +68,12 @@ const facultySchema = new Schema<IFaculty>(
     image: {
       url: {
         type: String,
-        required: true,
+        required: function (this: IFaculty) { return this.status !== "draft"; },
         trim: true,
       },
       publicId: {
         type: String,
-        required: true,
+        required: function (this: IFaculty) { return this.status !== "draft"; },
       },
     },
 
@@ -138,7 +144,7 @@ const facultySchema = new Schema<IFaculty>(
     /* Review status. Admin-created faculty are approved on creation; self sign-ups start as pending. */
     status: {
       type: String,
-      enum: ["pending", "approved", "rejected"],
+      enum: ["draft", "pending", "approved", "rejected"],
       default: "approved",
       index: true,
     },
@@ -167,10 +173,31 @@ const facultySchema = new Schema<IFaculty>(
 
     /* The rejected request this one re-applies for (history). */
     previousRequestId: { type: Schema.Types.ObjectId, ref: "Faculty" },
+
+    draftStep: { type: Number, default: 0 },
+    draftData: { type: Schema.Types.Mixed, default: null },
+    rejectionHistory: [
+      {
+        reason: { type: String, trim: true },
+        at: { type: Date },
+        _id: false,
+      },
+    ],
   },
   {
     timestamps: true,
   },
+);
+
+/* One email and one phone per record, across all statuses. A re-application edits the same record,
+   so it never needs a second one. Records without a value (old admin entries) are not checked. */
+facultySchema.index(
+  { contactEmail: 1 },
+  { unique: true, partialFilterExpression: { contactEmail: { $gt: "" } } },
+);
+facultySchema.index(
+  { contactPhone: 1 },
+  { unique: true, partialFilterExpression: { contactPhone: { $gt: "" } } },
 );
 
 facultySchema.index({ isDeleted: 1 });

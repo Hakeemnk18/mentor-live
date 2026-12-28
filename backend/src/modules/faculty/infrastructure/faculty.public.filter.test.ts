@@ -49,12 +49,17 @@ test("extra conditions are kept alongside the public rules", () => {
   assert.equal(filter._id, "abc");
   assert.equal(filter.isFeatured, true);
   assert.equal(filter.isDeleted, false);
-  assert.deepEqual(filter.status, { $nin: ["pending", "rejected"] });
+  assert.deepEqual(filter.status, { $nin: ["draft", "pending", "rejected"] });
+});
+
+test("public filter hides draft faculty", () => {
+  assert.equal(matches({ ...base, status: FACULTY_STATUS.DRAFT }, publicFacultyFilter()), false);
 });
 
 test("Faculty.isPublic() agrees with the public filter for every status", () => {
-  const cases: Array<{ status?: "pending" | "approved" | "rejected"; isDeleted: boolean }> = [
+  const cases: Array<{ status?: "draft" | "pending" | "approved" | "rejected"; isDeleted: boolean }> = [
     { status: "approved", isDeleted: false },
+    { status: "draft", isDeleted: false },
     { status: "pending", isDeleted: false },
     { status: "rejected", isDeleted: false },
     { status: "approved", isDeleted: true },
@@ -86,4 +91,5 @@ test("admin table filter shows approved and legacy faculty, not pending or rejec
   assert.equal(matches({}, f), true);
   assert.equal(matches({ status: "pending" }, f), false);
   assert.equal(matches({ status: "rejected" }, f), false);
+  assert.equal(matches({ status: "draft" }, f), false);
 });

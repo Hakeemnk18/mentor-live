@@ -5,6 +5,7 @@ import { useLogin } from "../hooks/useLogin";
 import { handleApiError } from "../../../shared/utils/handle.api.error";
 import GoogleLogin from "../components/GoogleLogin";
 import BrandMark from "../../user/components/ui/BrandMark";
+import PasswordInput from "../../../shared/components/PasswordInput";
 //import ForgotPasswordModal from "../components/EmailModal";
 
 interface LoginPageProps {
@@ -16,7 +17,6 @@ const LoginPage = ({ role }: LoginPageProps) => {
   const location = useLocation();
   const from = location.state?.from || "/";
 
-  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { mutateAsync: loginMutate } = useLogin();
 //   const { mutateAsync: forgotPasswordMutate } = useForgotPassword();
@@ -112,26 +112,18 @@ const LoginPage = ({ role }: LoginPageProps) => {
 
         {/* Password */}
         <div className="relative">
-          <input
-            type={showPassword ? "text" : "password"}
+          <PasswordInput
             name="password"
             placeholder="Password"
             value={formData.password}
             onChange={handleChange}
             maxLength={128}
-            className={`w-full px-4 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 ${
+            inputClassName={`w-full px-4 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 ${
               errors.password
                 ? "border-red-500 focus:ring-red-200"
                 : "border-gray-300 focus:ring-[#6D35D9]/30"
             }`}
           />
-          <button
-            type="button"
-            onClick={() => setShowPassword((p) => !p)}
-            className="absolute right-3 top-3 text-xs text-gray-500 cursor-pointer hover:opacity-80"
-          >
-            {showPassword ? "Hide" : "Show"}
-          </button>
           {errors.password && (
             <p className="text-xs text-red-500 mt-1">
               {errors.password}

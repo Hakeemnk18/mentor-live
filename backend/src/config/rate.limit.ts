@@ -38,6 +38,42 @@ export const facultyApplicationLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+/** Key by the phone number in the request, so one number cannot be spammed from many devices. */
+const byPhoneNumber = (req: { body?: { phoneNumber?: unknown } }) =>
+  `phone:${String(req.body?.phoneNumber ?? "")}`;
+
+/**
+ * Sending a sign-up code to one number. 5 per number per hour.
+ * Override with OTP_SEND_RATE_LIMIT_MAX / OTP_SEND_RATE_LIMIT_WINDOW_MS.
+ */
+export const otpSendLimiter = rateLimit({
+  windowMs: Number(process.env.OTP_SEND_RATE_LIMIT_WINDOW_MS) || 60 * 60 * 1000,
+  max: Number(process.env.OTP_SEND_RATE_LIMIT_MAX) || 5,
+  keyGenerator: byPhoneNumber,
+  message: {
+    success: false,
+    message: "Too many codes requested for this number. Please try again after an hour.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+/**
+ * Checking a sign-up code for one number. 10 checks per number per 15 minutes.
+ * Override with OTP_VERIFY_RATE_LIMIT_MAX / OTP_VERIFY_RATE_LIMIT_WINDOW_MS.
+ */
+export const otpVerifyLimiter = rateLimit({
+  windowMs: Number(process.env.OTP_VERIFY_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
+  max: Number(process.env.OTP_VERIFY_RATE_LIMIT_MAX) || 10,
+  keyGenerator: byPhoneNumber,
+  message: {
+    success: false,
+    message: "Too many code checks for this number. Please try again in 15 minutes.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 /**
  * Tutor login and set-password. Per device/IP, so a password cannot be guessed endlessly.
  * Override with FACULTY_LOGIN_RATE_LIMIT_MAX / FACULTY_LOGIN_RATE_LIMIT_WINDOW_MS.

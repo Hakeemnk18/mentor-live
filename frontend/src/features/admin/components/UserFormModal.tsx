@@ -5,6 +5,7 @@ import AdminField from "./ui/AdminField";
 import AdminButton from "./ui/AdminButton";
 import AdminSelect from "./ui/AdminSelect";
 import { adminInputCls } from "./ui/styles";
+import PasswordInput from "../../../shared/components/PasswordInput";
 
 type Mode = "create" | "edit";
 
@@ -198,16 +199,15 @@ export default function UserFormModal({
           htmlFor="u-password"
           error={errors.password}
         >
-          <input
+          <PasswordInput
             id="u-password"
-            type="password"
             value={form.password}
             onChange={set("password")}
             placeholder={mode === "create" ? "At least 6 characters" : "New password (optional)"}
             maxLength={50}
             disabled={loading}
             autoComplete="new-password"
-            className={inputCls("password")}
+            inputClassName={inputCls("password")}
           />
         </AdminField>
 

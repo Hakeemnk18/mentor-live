@@ -17,6 +17,7 @@ import type {
   FacultyDetailsViewForUser,
   FacultyFullAdminView,
   FacultyPopulatedLean,
+  DraftRecord,
   FacultyRequestView,
   FacultyView,
   FacultyViewForUser,
@@ -26,8 +27,25 @@ import type { AddChapterSlotRequestDto } from "../dtos/add.chapter.dto.js";
 import type { RemoveUserFromPoolDto } from "../../booking/dto/remove.student.from.pooling.dto.js";
 import { dayOrder } from "../../../core/shared/type/weekday.type.js";
 import { toMinutes } from "../../../core/utils/validate.time.slot.js";
+import type { ContactRecord } from "../utils/contact.clash.js";
 
 const { ObjectId } = Types;
+
+/** Reads the draft fields from a raw faculty document. */
+function toDraftRecord(doc: any): DraftRecord {
+  return {
+    id: doc._id.toString(),
+    name: doc.name ?? "",
+    status: doc.status ?? "approved",
+    contactEmail: doc.contactEmail ?? null,
+    contactPhone: doc.contactPhone ?? null,
+    draftStep: doc.draftStep ?? 0,
+    draftData: doc.draftData ?? null,
+    rejectionHistory: doc.rejectionHistory ?? [],
+    rejectionReason: doc.rejectionReason ?? null,
+    reviewedAt: doc.reviewedAt ?? null,
+  };
+}
 
 export class FacultyRepository implements IFacultyRepository {
   /* ─── CRUD ─────────────────────────────────────────────────────────── */
@@ -83,6 +101,70 @@ export class FacultyRepository implements IFacultyRepository {
     const foundDocument = await FacultyModel.findOne({
       contactPhone: phone,
       status: "pending",
+    }).lean();
+    return FacultyMapper.toDomain(foundDocument);
+  }
+
+  async findLatestRejectedApplicationByPhone(phone: string): Promise<Faculty | null> {
+    const foundDocument = await FacultyModel.findOne({
+      contactPhone: phone,
+      status: "rejected",
+    })
+      .sort({ reviewedAt: -1 })
+      .lean();
+    return FacultyMapper.toDomain(foundDocument);
+  }
+
+  async findDraftRecordByPhone(phone: string): Promise<DraftRecord | null> {
+    const doc = await FacultyModel.findOne({ contactPhone: phone }).lean();
+    return doc ? toDraftRecord(doc) : null;
+  }
+
+  async findDraftRecordById(id: string): Promise<DraftRecord | null> {
+    const doc = await FacultyModel.findById(id).lean();
+    return doc ? toDraftRecord(doc) : null;
+  }
+
+  async createDraftRecord(fields: Record<string, unknown>): Promise<string> {
+    const created = await FacultyModel.create({ ...fields, status: "draft", isDeleted: false });
+    return created._id.toString();
+  }
+
+  /** No status or isDeleted filter: inactive records keep their phone and email. */
+  async findRecordsWithContact(phone: string | null, email: string | null): Promise<ContactRecord[]> {
+    const conditions: Record<string, string>[] = [];
+    if (phone) conditions.push({ contactPhone: phone });
+    if (email) conditions.push({ contactEmail: email });
+    if (conditions.length === 0) return [];
+
+    const docs = await FacultyModel.find({ $or: conditions })
+      .select({ contactPhone: 1, contactEmail: 1 })
+      .lean();
+    return docs.map((doc) => ({
+      id: doc._id.toString(),
+      contactPhone: doc.contactPhone ?? null,
+      contactEmail: doc.contactEmail ?? null,
+    }));
+  }
+
+  /** Drafts only. Uses the record's last update, so any save keeps a draft alive. */
+  async deleteStaleDrafts(olderThan: Date): Promise<number> {
+    const result = await FacultyModel.deleteMany({ status: "draft", updatedAt: { $lt: olderThan } });
+    return result.deletedCount ?? 0;
+  }
+
+  async updateRecordFields(id: string, set: Record<string, unknown>, unset: string[] = []): Promise<void> {
+    const update: Record<string, unknown> = { $set: set };
+    if (unset.length > 0) update.$unset = Object.fromEntries(unset.map((key) => [key, ""]));
+    await FacultyModel.updateOne({ _id: id }, update);
+  }
+
+  async findOtherLiveByName(name: string, excludeId: string | null): Promise<Faculty | null> {
+    const foundDocument = await FacultyModel.findOne({
+      name,
+      isDeleted: false,
+      status: { $nin: ["rejected", "draft"] },
+      ...(excludeId ? { _id: { $ne: excludeId } } : {}),
     }).lean();
     return FacultyMapper.toDomain(foundDocument);
   }
@@ -267,6 +349,8 @@ export class FacultyRepository implements IFacultyRepository {
       image: doc.image,
       isDeleted: doc.isDeleted,
       isFeatured: doc.isFeatured ?? false,
+      contactEmail: doc.contactEmail ?? null,
+      contactPhone: doc.contactPhone ?? null,
 
       /* slots from FacultySlot collection */
       slots: slotDocs.map(FacultySlotMapper.toAdminView),
@@ -931,20 +1015,12 @@ export class FacultyRepository implements IFacultyRepository {
   /* ─── Admin faculty requests (sign-up review) ───────────────────────── */
 
   async findRequests(params: {
-    status: FacultyStatus | "all";
-    search?: string | undefined;
     page: number;
     limit: number;
   }): Promise<{ data: FacultyRequestView[]; total: number }> {
-    const { status, search, page, limit } = params;
-    const filter: Record<string, unknown> = {};
-
-    if (status !== "all") filter.status = status;
-    if (search) {
-      // escape user input so it is matched literally
-      const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      filter.name = { $regex: escaped, $options: "i" };
-    }
+    const { page, limit } = params;
+    // approved faculty are on the Faculty page; everything else still needs a decision or is in progress
+    const filter = { status: { $in: ["draft", "pending", "rejected"] } };
 
     const [documents, total] = await Promise.all([
       FacultyModel.find(filter)
@@ -956,19 +1032,6 @@ export class FacultyRepository implements IFacultyRepository {
     ]);
 
     return { data: documents.map(FacultyMapper.toRequestView), total };
-  }
-
-  async countRequestsByStatus(): Promise<Record<FacultyStatus, number>> {
-    const rows = await FacultyModel.aggregate([
-      { $group: { _id: "$status", count: { $sum: 1 } } },
-    ]);
-
-    const counts: Record<FacultyStatus, number> = { pending: 0, approved: 0, rejected: 0 };
-    for (const row of rows) {
-      const key: FacultyStatus = row._id ?? "approved";
-      if (key in counts) counts[key] += row.count;
-    }
-    return counts;
   }
 
   /* ─── KPI / analytics ───────────────────────────────────────────────── */

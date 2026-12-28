@@ -13,16 +13,15 @@ import { getSyllabus } from "../../../api/syllabus.api";
 import { getSubjects } from "../../../api/subject.api";
 import { handleApiError } from "../../../shared/utils/handle.api.error";
 import {
-  createFaculty,
   getFaculties,
   blockFaculty,
   unblockFaculty,
 } from "../../../api/faculty.api";
 
 import FacultyModal from "../components/FacultyModal";
+import FeeChangesPanel from "../components/FeeChangesPanel";
 
 import type { FacultyRow } from "../../../shared/types/faculty.types";
-import type { FacultySubmitPayload } from "../components/FacultyModal";
 /* ---------------- TYPES ---------------- */
 
 /* ---------------- COMPONENT ---------------- */
@@ -49,7 +48,6 @@ export default function FacultyPage() {
 
   /* Modal state */
   const [modalOpen, setModalOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   /* Slot modals */
 
@@ -163,21 +161,6 @@ export default function FacultyPage() {
     setModalOpen(true);
   };
 
-  const handleSubmit = async (payload: FacultySubmitPayload) => {
-    try {
-      setSaving(true);
-      await createFaculty(payload);
-      toast.success("Faculty created");
-      setModalOpen(false);
-      fetchFaculties();
-    } catch (err: unknown) {
-      handleApiError(err);
-      throw err;
-    } finally {
-      setSaving(false);
-    }
-  };
-
   /* ---------------- RENDER ---------------- */
 
   /* status can be changed straight from the table */
@@ -206,6 +189,8 @@ export default function FacultyPage() {
         title="Faculty"
         actions={[{ label: "Create Faculty", onClick: openCreate }]}
       />
+
+      <FeeChangesPanel />
 
       <AdminFilterBar
         canClear={!!search || isDeleted !== undefined || !!syllabusId || !!classId || !!subjectId}
@@ -264,9 +249,12 @@ export default function FacultyPage() {
         mode={"create"}
         syllabuses={syllabusList}
         classes={classesList}
-        saving={saving}
+        saving={false}
         onClose={() => setModalOpen(false)}
-        onSubmit={handleSubmit}
+        onCreated={() => {
+          setModalOpen(false);
+          fetchFaculties();
+        }}
       />
 
     </AdminPageContainer>

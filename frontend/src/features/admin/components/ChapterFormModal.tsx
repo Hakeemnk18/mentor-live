@@ -217,8 +217,6 @@ export default function ChapterFormModal({
 
         finalIcon = await uploadToCloudinary({
           file: iconFile,
-          uploadPreset: "chapters",
-          cloudName: import.meta.env.VITE_CLOUDINARY_NAME,
           onProgress: setUploadProgress,
         });
 

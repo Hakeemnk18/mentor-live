@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ObjectIdSchema } from "../../../core/utils/object.id.validation.js";
 import { WEEKDAYS } from "../../../core/shared/type/weekday.type.js";
+import { FacultyDescriptionSchema, FacultyFeeSchema, FacultyNameSchema, FacultyQualificationsSchema } from "./faculty.rules.js";
 
 /** One class slot: a day of the week + a time of day */
 const DayTimeSchema = z.object({ day: z.enum(WEEKDAYS), time: z.coerce.date() });
@@ -10,7 +11,7 @@ const slotKey = (s: { day: string; time: Date }) => `${s.day}@${s.time.getTime()
 
 const SubjectOfferingSchema = z.object({
   variantId: ObjectIdSchema,
-  price: z.number().min(0, { message: "Price must be 0 or greater" }),
+  price: FacultyFeeSchema,
 });
 
 /** Class times for a subject added during this edit (same shape as create). */
@@ -23,11 +24,11 @@ const SubjectSlotSchema = z.object({
 
 export const EditFacultySchema = z
   .object({
-    name: z.string().trim().min(2).max(100),
+    name: FacultyNameSchema,
 
-    qualifications: z.array(z.string().trim()).min(1),
+    qualifications: FacultyQualificationsSchema,
 
-    description: z.string().trim().min(10).max(500),
+    description: FacultyDescriptionSchema,
 
     demoClass: z.string().url(),
 

@@ -1,4 +1,5 @@
 import { Faculty } from "../entities/faculty.entity.js";
+import { draftCompletionPercent } from "../utils/draft.completion.js";
 import type {
   FacultyDetailsViewForUser,
   FacultyRequestView,
@@ -124,6 +125,16 @@ export class FacultyMapper {
       submittedAt: raw.submittedAt ?? null,
       reviewedAt: raw.reviewedAt ?? null,
       rejectionReason: raw.rejectionReason ?? null,
+      draftStep: raw.draftStep ?? 0,
+      // a draft is measured from its saved form; a pending or rejected request already has a full profile
+      completion:
+        raw.status === "draft"
+          ? draftCompletionPercent({
+              ...raw.draftData,
+              contactPhone: raw.contactPhone,
+              contactEmail: raw.contactEmail,
+            })
+          : 100,
     };
   }
 

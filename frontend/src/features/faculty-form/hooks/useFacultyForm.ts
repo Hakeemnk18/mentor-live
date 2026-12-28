@@ -3,9 +3,10 @@ import toast from "react-hot-toast";
 import { formatTimeAMPM } from "../../../shared/utils/time.utils";
 import { WEEKDAYS, type Weekday } from "../../../shared/utils/day.utils";
 import type { AsyncOption } from "../../admin/components/ui";
-import { setFacultyChapterSlotAvailability } from "../../../api/faculty.api";
+import { setFacultyChapterSlotAvailability, type FacultyDraftLoad } from "../../../api/faculty.api";
 import { handleApiError } from "../../../shared/utils/handle.api.error";
 import { uploadToCloudinary } from "../../../shared/utils/cloudinary";
+import { getApplicationUploadSignature } from "../../../api/media.api";
 import type { FacultyModalData, ImagePayload, SubjectGroup, SubjectSlotGroup } from "../../../shared/types/faculty.types";
 import type {
   ChapterSlotState,
@@ -17,7 +18,7 @@ import type {
   SubjectCatalog,
   TimeRow,
 } from "../types";
-import { ALL_SUBJECTS, STEP_META } from "../constants";
+import { ALL_SUBJECTS, STEP_META, TEST_CONTACT } from "../constants"; // TEMP-TESTING: TEST_CONTACT
 import { rowDays, sortDays, toHHMM, toMinutes, timeStringToISOSlot } from "../utils/schedule.utils";
 import {
   blockVariantId,
@@ -25,11 +26,36 @@ import {
   fetchSyllabusCatalog,
   makeEmptyBlock,
 } from "../utils/subject.utils";
+import {
+  descriptionProblem,
+  feeProblem,
+  feeWrong,
+  nameProblem,
+  nameWrong,
+  qualificationsProblem,
+  qualificationsWrong,
+  splitQualifications,
+} from "../utils/faculty.rules";
 
 /** Simple shape checks; the server has the full rules (zod) */
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** "+91" followed by 10 digits, the format the phone code is sent to */
-const PHONE_RE = /^\+91\d{10}$/;
+const PHONE_RE = /^\+91[6-9]\d{9}$/;
+
+/** The form's own state as saved in a draft (see snapshotFormState). */
+type SavedFormState = {
+  name?: string;
+  qualifications?: string;
+  description?: string;
+  demoClass?: string;
+  isFeatured?: boolean;
+  imagePayload?: ImagePayload | null;
+  blocks?: SubjectBlock[];
+  timeRows?: TimeRow[];
+  sameSchedule?: boolean;
+  scheduleVariantId?: string;
+  chapterSlots?: ChapterSlotState[];
+};
 
 export type UseFacultyFormArgs = {
   open: boolean;
@@ -41,13 +67,27 @@ export type UseFacultyFormArgs = {
   syllabuses: { _id: string; name: string }[];
   classes: { _id: string; name: string }[];
   options: FacultyFormOptions;
+  /** Admin: a saved draft to continue (opens the form where it was left). */
+  draft?: FacultyDraftLoad | null;
+  /** Public: loads this phone's saved draft (called right after the OTP passes). */
+  loadDraftForPhone?: (phone: string) => Promise<FacultyDraftLoad>;
 };
 
 /**
  * All state and rules of the faculty form, shared by the admin modal and the public sign-up.
  * Step components only read from the object this returns and call its handlers.
  */
-export function useFacultyForm({ open, mode, initialData, facultyId, syllabuses, classes, options }: UseFacultyFormArgs) {
+export function useFacultyForm({
+  open,
+  mode,
+  initialData,
+  facultyId,
+  syllabuses,
+  classes,
+  options,
+  draft,
+  loadDraftForPhone,
+}: UseFacultyFormArgs) {
   /* ---------- Profile ---------- */
   const [name, setName] = useState("");
   const [qualifications, setQualifications] = useState("");
@@ -56,10 +96,12 @@ export function useFacultyForm({ open, mode, initialData, facultyId, syllabuses,
   const [isFeatured, setIsFeatured] = useState(false);
 
   /* ---------- Contact (public sign-up only) ---------- */
-  const [contactEmail, setContactEmail] = useState("");
-  const [contactPhone, setContactPhoneState] = useState("");
+  const [contactEmail, setContactEmail] = useState(TEST_CONTACT.email); // TEMP-TESTING: prefill
+  const [contactPhone, setContactPhoneState] = useState(TEST_CONTACT.phone); // TEMP-TESTING: prefill
   /** The phone passed the code check. Changing the phone clears it. */
   const [phoneVerified, setPhoneVerified] = useState(false);
+  /** Public: the email cannot change once a draft or a rejected request exists for this phone. */
+  const [emailLocked, setEmailLocked] = useState(false);
 
   /* ---------- Photo ---------- */
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -114,9 +156,10 @@ export function useFacultyForm({ open, mode, initialData, facultyId, syllabuses,
     setRangeTo("");
     setNewRowTime("");
     setStep(0);
-    setContactEmail("");
-    setContactPhoneState("");
+    setContactEmail(TEST_CONTACT.email); // TEMP-TESTING: prefill
+    setContactPhoneState(TEST_CONTACT.phone); // TEMP-TESTING: prefill
     setPhoneVerified(false);
+    setEmailLocked(false);
 
     if (mode === "create" || !initialData) {
       setName("");
@@ -260,12 +303,13 @@ export function useFacultyForm({ open, mode, initialData, facultyId, syllabuses,
   const flow: StepKey[] =
     mode === "create"
       ? [
+          // Public sign-up: phone code first, so the tutor is verified before filling the form
+          ...(options.contact ? (["contact"] as StepKey[]) : []),
           "profile",
           "photo",
           "subjects",
           "times",
           ...(options.chapters ? (["chapters"] as StepKey[]) : []),
-          ...(options.contact ? (["contact"] as StepKey[]) : []),
           "summary",
         ]
       : newVariantIds.size > 0
@@ -293,25 +337,16 @@ export function useFacultyForm({ open, mode, initialData, facultyId, syllabuses,
   /* VALIDATION                                                         */
   /* ================================================================ */
 
+  const selectedFees = () => subjectGroups.flatMap((g) => g.selected.map((id) => g.prices[id] ?? 0));
+
   const validate = () => {
     const e: Record<string, string> = {};
-    if (!name.trim()) {
-      e.name = "Name is required";
-    } else if (name.trim().length < 2) {
-      e.name = "Name must be at least 2 characters";
-    } else if (name.trim().length > 100) {
-      e.name = "Name must be under 100 characters";
-    }
-    if (!qualifications.trim()) {
-      e.qualifications = "At least one qualification required";
-    } else if (qualifications.trim().length > 300) {
-      e.qualifications = "Qualifications must be under 300 characters";
-    }
-    if (!description.trim() || description.trim().length < 10) {
-      e.description = "Description must be at least 10 characters";
-    } else if (description.trim().length > 500) {
-      e.description = "Description must be under 500 characters";
-    }
+    const nameError = nameProblem(name);
+    if (nameError) e.name = nameError;
+    const qualificationsError = qualificationsProblem(splitQualifications(qualifications));
+    if (qualificationsError) e.qualifications = qualificationsError;
+    const descriptionError = descriptionProblem(description);
+    if (descriptionError) e.description = descriptionError;
     if (options.demoClass) {
       if (!demoClass.trim()) {
         e.demoClass = "Demo class video link is required";
@@ -323,10 +358,10 @@ export function useFacultyForm({ open, mode, initialData, facultyId, syllabuses,
     }
     if (mode === "create" && !imageFile && !imagePayload) e.image = "Image is required";
 
-    if (options.contact) {
+    if (options.contact && mode === "create") {
       if (!EMAIL_RE.test(contactEmail.trim())) e.contactEmail = "Enter a valid email address";
-      if (!PHONE_RE.test(contactPhone)) e.contactPhone = "Enter a 10-digit mobile number";
-      else if (!phoneVerified) e.contactVerify = "Confirm the phone with the code we send";
+      if (!PHONE_RE.test(contactPhone)) e.contactPhone = "Enter a valid 10-digit mobile number (starts with 6, 7, 8 or 9)";
+      else if (options.verifyPhone && !phoneVerified) e.contactVerify = "Verify your mobile number with the OTP sent via WhatsApp";
     }
 
     const allSelected = subjectGroups.flatMap((g) => g.selected);
@@ -339,8 +374,12 @@ export function useFacultyForm({ open, mode, initialData, facultyId, syllabuses,
     } else if (allSelected.length === 0) {
       e.subjects = "Add at least one subject";
     } else {
-      const missingPrice = subjectGroups.some((g) => g.selected.some((id) => !g.prices[id] || g.prices[id] <= 0));
+      const missingPrice = subjectGroups.some((g) => g.selected.some((id) => !g.prices[id]));
       if (missingPrice) e.subjects = "Enter a fee per hour for every subject";
+      else {
+        const feeError = selectedFees().map(feeProblem).find(Boolean);
+        if (feeError) e.subjects = feeError;
+      }
     }
 
     if (mode === "create" || newVariantIds.size > 0) {
@@ -358,16 +397,21 @@ export function useFacultyForm({ open, mode, initialData, facultyId, syllabuses,
     return e;
   };
 
-  /** Next: validate, but only block on this step's fields. */
-  const goNext = () => {
+  /** Checks the current step only. Shows its errors and returns false if something is wrong. */
+  const validateStep = (): boolean => {
     const errs = validate();
     const stepErrs = Object.fromEntries(Object.entries(errs).filter(([k]) => STEP_META[flow[step]].fields.includes(k)));
     if (Object.keys(stepErrs).length > 0) {
       setErrors((prev) => ({ ...prev, ...stepErrs }));
       toast.error("Please fix the highlighted fields");
-      return;
+      return false;
     }
-    goToStep(Math.min(step + 1, lastStep));
+    return true;
+  };
+
+  /** Next: validate, but only block on this step's fields. */
+  const goNext = () => {
+    if (validateStep()) goToStep(Math.min(step + 1, lastStep));
   };
 
   const goBack = () => goToStep(Math.max(step - 1, 0));
@@ -666,9 +710,13 @@ export function useFacultyForm({ open, mode, initialData, facultyId, syllabuses,
         setUploading(true);
         finalImage = await uploadToCloudinary({
           file: imageFile,
-          uploadPreset: "faculties",
-          cloudName: import.meta.env.VITE_CLOUDINARY_NAME,
+          // Public sign-up has no login: its permit is tied to the verified phone.
+          getPermit: options.verifyPhone ? () => getApplicationUploadSignature(contactPhone) : undefined,
         });
+        // keep the uploaded photo, so a later save or retry does not upload it again
+        setImagePayload(finalImage);
+        setImageFile(null);
+        setImageUrl(finalImage.url);
       } catch {
         toast.error("Photo upload failed. Please try again.");
         return null;
@@ -680,7 +728,7 @@ export function useFacultyForm({ open, mode, initialData, facultyId, syllabuses,
     const allSelected = new Set(subjectGroups.flatMap((g) => g.selected));
     const payload: FacultySubmitPayload = {
       name: name.trim(),
-      qualifications: qualifications.split(",").map((q) => q.trim()).filter(Boolean),
+      qualifications: splitQualifications(qualifications),
       description: description.trim(),
       demoClass: options.demoClass ? demoClass.trim() : "",
       isFeatured: options.featured ? isFeatured : false,
@@ -688,9 +736,9 @@ export function useFacultyForm({ open, mode, initialData, facultyId, syllabuses,
     };
 
     // Only include the image when the user picked a new file (or it is an existing one in edit)
-    if (finalImage && (imageFile || mode === "edit")) payload.image = finalImage;
+    if (finalImage) payload.image = finalImage;
 
-    if (options.contact) {
+    if (options.contact && mode === "create") {
       payload.contactEmail = contactEmail.trim().toLowerCase();
       payload.contactPhone = contactPhone;
     }
@@ -709,7 +757,151 @@ export function useFacultyForm({ open, mode, initialData, facultyId, syllabuses,
   /* EDIT summary: what differs from the saved faculty                  */
   /* ================================================================ */
 
-  const qualList = qualifications.split(",").map((q) => q.trim()).filter(Boolean);
+  /* ================================================================ */
+  /* SAVE AS DRAFT and RESUME                                           */
+  /* ================================================================ */
+
+  /** The form's own state, so a draft can be reopened exactly where it was left. */
+  const snapshotFormState = () => ({
+    name,
+    qualifications,
+    description,
+    demoClass,
+    isFeatured,
+    imagePayload,
+    blocks,
+    timeRows,
+    sameSchedule,
+    scheduleVariantId,
+    chapterSlots,
+  });
+
+  /**
+   * Checks before a draft is saved. Fields may be empty or unfinished, but a filled value must not be
+   * wrong. A wrong value is marked on its field and its step is opened. The full rules run on Submit.
+   */
+  const draftCheck = (): string | null => {
+    const email = contactEmail.trim();
+    if (options.verifyPhone && !EMAIL_RE.test(email)) return "Enter a valid email address before saving";
+    if (email && !EMAIL_RE.test(email)) return "Enter a valid email address";
+    if (contactPhone && !PHONE_RE.test(contactPhone)) return "Enter a valid 10-digit mobile number";
+
+    const wrong: Record<string, string> = {};
+    const nameError = nameWrong(name);
+    if (nameError) wrong.name = nameError;
+    const qualificationsError = qualificationsWrong(splitQualifications(qualifications));
+    if (qualificationsError) wrong.qualifications = qualificationsError;
+    const feeError = selectedFees().map(feeWrong).find(Boolean);
+    if (feeError) wrong.subjects = feeError;
+
+    const first = Object.keys(wrong)[0];
+    if (!first) return null;
+    setErrors((prev) => ({ ...prev, ...wrong }));
+    const target = flow.findIndex((k) => STEP_META[k].fields.includes(first));
+    if (target >= 0) goToStep(target);
+    return wrong[first];
+  };
+
+  /** The draft body: the form values, the photo (uploaded now if it is new), and the form's own state. */
+  const buildDraftData = async (): Promise<Record<string, unknown>> => {
+    let finalImage = imagePayload;
+    if (imageFile) {
+      setUploading(true);
+      try {
+        finalImage = await uploadToCloudinary({
+          file: imageFile,
+          getPermit: options.verifyPhone ? () => getApplicationUploadSignature(contactPhone) : undefined,
+        });
+      } finally {
+        setUploading(false);
+      }
+      setImagePayload(finalImage);
+      setImageFile(null);
+      setImageUrl(finalImage.url);
+    }
+
+    return {
+      name: name.trim(),
+      qualifications: splitQualifications(qualifications),
+      description: description.trim(),
+      demoClass: options.demoClass ? demoClass.trim() : "",
+      isFeatured: options.featured ? isFeatured : false,
+      subjects: subjectGroups.flatMap((g) => g.selected.map((variantId) => ({ variantId, price: g.prices[variantId] ?? 0 }))),
+      ...(finalImage ? { image: finalImage } : {}),
+      ...(options.chapters ? { chapterSlots: chapterSlots.map((c) => ({ chapter: c.chapter })) } : {}),
+      formState: snapshotFormState(),
+    };
+  };
+
+  /** Restores the form from a saved draft and opens the step it was left on. */
+  const applyDraft = (load: FacultyDraftLoad) => {
+    const data = (load.data ?? {}) as Record<string, unknown>;
+
+    if (load.contactEmail) setContactEmail(load.contactEmail);
+    if (load.contactPhone) setContactPhoneState(load.contactPhone);
+
+    const saved = (data.formState ?? null) as SavedFormState | null;
+    if (saved) {
+      setName(saved.name ?? "");
+      setQualifications(saved.qualifications ?? "");
+      setDescription(saved.description ?? "");
+      setDemoClass(saved.demoClass ?? "");
+      setIsFeatured(!!saved.isFeatured);
+      setImagePayload(saved.imagePayload ?? null);
+      setImageUrl(saved.imagePayload?.url ?? null);
+      setImageFile(null);
+      // block ids come from a counter, so restored blocks get fresh ids
+      const restored: SubjectBlock[] = saved.blocks?.length ? saved.blocks : [makeEmptyBlock()];
+      setBlocks(restored.map((b) => ({ ...b, id: makeEmptyBlock().id })));
+      setTimeRows(saved.timeRows ?? []);
+      setSameSchedule(saved.sameSchedule ?? true);
+      setScheduleVariantId(saved.scheduleVariantId ?? "");
+      setChapterSlots(saved.chapterSlots ?? []);
+    } else {
+      setName(typeof data.name === "string" ? data.name : "");
+      setDescription(typeof data.description === "string" ? data.description : "");
+      setDemoClass(typeof data.demoClass === "string" ? data.demoClass : "");
+      setQualifications(Array.isArray(data.qualifications) ? (data.qualifications as string[]).join(", ") : "");
+      setIsFeatured(!!data.isFeatured);
+    }
+
+    if (typeof load.step === "number") setStep(Math.min(load.step, lastStep));
+  };
+
+  /**
+   * Public: right after the OTP passes, load this phone's saved draft and continue from it.
+   * Returns a message to show, or null. A pending or approved request blocks the sign-up.
+   */
+  const afterPhoneVerified = async (): Promise<string | null> => {
+    if (!loadDraftForPhone) return null;
+    // a failed lookup must not look like a wrong code, so it is ignored here and the form continues
+    const load = await loadDraftForPhone(contactPhone).catch(() => null);
+    if (!load || !load.found) return null;
+
+    if (load.status === "draft") {
+      // a number verified with nothing saved yet has no form values to restore
+      if (!load.data) return null;
+      applyDraft(load);
+      return "Continuing your saved application";
+    }
+    if (load.status === "rejected") {
+      // the reason is shown on the contact step; the email is pre-filled and can be changed if it is free
+      if (load.contactEmail) setContactEmail(load.contactEmail);
+      return null;
+    }
+    setPhoneVerified(false);
+    setErrors((prev) => ({ ...prev, contactPhone: "This mobile number already has a request. Contact us if you need help." }));
+    return null;
+  };
+
+  /* Admin: open a saved draft to continue it (the form is open with draft set) */
+  useEffect(() => {
+    if (open && draft) applyDraft(draft);
+    // applyDraft reads the latest state on each render; only the open flag and draft matter here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, draft]);
+
+  const qualList = splitQualifications(qualifications);
   const profileChanged =
     mode === "edit" &&
     !!initialData &&
@@ -746,6 +938,10 @@ export function useFacultyForm({ open, mode, initialData, facultyId, syllabuses,
     goToStepChecked,
     uploading,
     buildPayload,
+    buildDraftData,
+    draftCheck,
+    validateStep,
+    afterPhoneVerified,
     // profile
     name, setName,
     qualifications, setQualifications,
@@ -756,6 +952,7 @@ export function useFacultyForm({ open, mode, initialData, facultyId, syllabuses,
     contactEmail, setContactEmail,
     contactPhone, setContactPhone,
     phoneVerified, setPhoneVerified,
+    emailLocked,
     // photo
     imageUrl,
     setImage,

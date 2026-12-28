@@ -1,9 +1,7 @@
 import { z } from "zod";
 
-/** Query for the admin "Faculty requests" tab. */
+/** Query for the admin "Faculty requests" page. Only paging: the page shows every open request. */
 export const FacultyRequestsQuerySchema = z.object({
-  status: z.enum(["pending", "approved", "rejected", "all"]).default("pending"),
-  search: z.string().trim().optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(10),
 });

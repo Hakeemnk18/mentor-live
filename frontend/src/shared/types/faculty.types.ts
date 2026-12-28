@@ -125,6 +125,9 @@ export type FacultyData = {
   qualifications: string[];
   description: string;
   demoClass: string;
+  /** Admin view only: the tutor's contact details */
+  contactEmail?: string | null;
+  contactPhone?: string | null;
   image: string | { url: string; publicId: string };
   isDeleted: boolean;
   isFeatured: boolean;
@@ -197,7 +200,7 @@ export type SubjectOfferingUI = {
 
 /* ─── Admin: faculty sign-up requests ─── */
 
-export type FacultyRequestStatus = "pending" | "approved" | "rejected";
+export type FacultyRequestStatus = "draft" | "pending" | "approved" | "rejected";
 
 export type FacultyRequestRow = {
   id: string;
@@ -211,6 +214,8 @@ export type FacultyRequestRow = {
   submittedAt: string | null;
   reviewedAt: string | null;
   rejectionReason: string | null;
+  /** Last completed form step (0-6). Shows how far a draft has got. */
+  draftStep: number;
+  /** 0-100: how much of the form is filled in. */
+  completion: number;
 };
-
-export type FacultyRequestCounts = Record<FacultyRequestStatus, number>;

@@ -2,8 +2,9 @@ import type { ClientSession } from "mongoose";
 import type { AcademicListFiltersBase } from "../../../core/shared/type/find.all.with.filters.js";
 import type { AddChapterSlotRequestDto } from "../dtos/add.chapter.dto.js";
 import { Faculty } from "../entities/faculty.entity.js";
-import type { FacultyRequestView } from "../types/faculty.type.js";
+import type { DraftRecord, FacultyRequestView } from "../types/faculty.type.js";
 import type { FacultyStatus } from "../infrastructure/faculty.public.filter.js";
+import type { ContactRecord } from "../utils/contact.clash.js";
 import type {
   ChapterSlotProps,
   FacultyChapterSearchFilters,
@@ -29,6 +30,28 @@ export interface IFacultyRepository {
 
   /** A pending sign-up already submitted with this phone number. */
   findPendingApplicationByPhone(phone: string): Promise<Faculty | null>;
+
+  /** The newest rejected sign-up from this phone number (the one a re-application replaces). */
+  findLatestRejectedApplicationByPhone(phone: string): Promise<Faculty | null>;
+
+  /** The one record that uses this phone, whatever its status (null if none). */
+  findDraftRecordByPhone(phone: string): Promise<DraftRecord | null>;
+  findDraftRecordById(id: string): Promise<DraftRecord | null>;
+
+  /** Creates a record in draft status. Returns its id. */
+  createDraftRecord(fields: Record<string, unknown>): Promise<string>;
+
+  /** Every record (any status, inactive included) that uses this phone or this email. */
+  findRecordsWithContact(phone: string | null, email: string | null): Promise<ContactRecord[]>;
+
+  /** Removes drafts not updated since `olderThan`. Returns how many were removed. */
+  deleteStaleDrafts(olderThan: Date): Promise<number>;
+
+  /** Sets fields and removes the listed ones (used to save drafts and to finish a submit). */
+  updateRecordFields(id: string, set: Record<string, unknown>, unset?: string[]): Promise<void>;
+
+  /** Another live faculty (not this id, not rejected, not a draft) with the same name. */
+  findOtherLiveByName(name: string, excludeId: string | null): Promise<Faculty | null>;
   save(facultyEntity: Faculty): Promise<Faculty>;
   findAllFacultyForAdmin(
     allDoc: AcademicListFiltersBase,
@@ -118,16 +141,8 @@ export interface IFacultyRepository {
   /** Active, non-deleted faculty marked as featured — for the landing page. */
   findFeatured(limit: number): Promise<FeaturedFacultyView[]>;
 
-  /** Admin "Faculty requests" tab: sign-up requests of every status, newest first. */
-  findRequests(params: {
-    status: FacultyStatus | "all";
-    search?: string | undefined;
-    page: number;
-    limit: number;
-  }): Promise<{ data: FacultyRequestView[]; total: number }>;
-
-  /** Counts for the tab badges. A missing status counts as approved (legacy faculty). */
-  countRequestsByStatus(): Promise<Record<FacultyStatus, number>>;
+  /** Admin "Faculty requests" page: open requests (draft, pending, rejected), newest first. */
+  findRequests(params: { page: number; limit: number }): Promise<{ data: FacultyRequestView[]; total: number }>;
 
   getFacultyCountInRange(startDate: Date, endDate: Date): Promise<number>;
   getDailyFacultyKpiStats(

@@ -20,6 +20,7 @@ import registerAnalysisModule from "./modules/analysis/analysis.module.js";
 import registerLeadModule from "./modules/lead/lead.module.js";
 import registerShareModule from "./modules/share/share.module.js";
 import registerSettingsModule from "./modules/settings/settings.module.js";
+import { startStaleDraftCleanup } from "./infrastructure/jobs/stale.draft.cleanup.js";
 
 const PORT = env.PORT;
 
@@ -52,6 +53,9 @@ const startServer = async () => {
     expressApp.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);
     });
+
+    // after the modules are registered, so the repository can be resolved
+    startStaleDraftCleanup();
   } catch (error) {
     if (error instanceof Error) {
       console.error(error.message);

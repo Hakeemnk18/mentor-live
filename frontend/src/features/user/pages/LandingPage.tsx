@@ -6,6 +6,7 @@ import HomeStats from "../components/home/HomeStats";
 import CombinedPoolSection from "../components/home/CombinedPoolSection";
 import HowItWorks from "../components/home/HowItWorks";
 import FacultySection from "../components/home/FacultySection";
+import FacultyRegisterSection from "../components/home/FacultyRegisterSection";
 import TestimonialSection from "../components/home/TestimonialSection";
 import BlogSection from "../components/home/BlogSection";
 import CtaSection from "../components/home/CtaSection";
@@ -32,6 +33,7 @@ const LandingPage: React.FC = () => {
       <CombinedPoolSection />
       <HowItWorks ref={howRef} />
       <FacultySection />
+      <FacultyRegisterSection />
       <TestimonialSection />
       <BlogSection />
       <SocialSection />
