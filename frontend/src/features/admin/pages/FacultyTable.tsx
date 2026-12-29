@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AdminTable } from "../components/AdminTable";
 import { AdminPageActions } from "../components/AdminPageActions";
 import { AdminFilter, AdminFilterBar, AdminFilterSelect, AdminPageSize, AdminSearchInput, AdminActiveStatus, AdminBadge } from "../components/ui";
@@ -19,7 +19,7 @@ import {
 } from "../../../api/faculty.api";
 
 import FacultyModal from "../components/FacultyModal";
-import FeeChangesPanel from "../components/FeeChangesPanel";
+import { useProfileChanges } from "../hooks/useProfileChanges";
 
 import type { FacultyRow } from "../../../shared/types/faculty.types";
 /* ---------------- TYPES ---------------- */
@@ -51,6 +51,9 @@ export default function FacultyPage() {
 
   /* Slot modals */
 
+  /** faculty with an edit waiting for approval: their row links to the review tab */
+  const waitingIds = new Set(useProfileChanges().data?.map((c) => c.facultyId));
+
   /* ---------------- TABLE COLUMNS ---------------- */
 
   const columns: Column<FacultyRow>[] = [
@@ -64,7 +67,14 @@ export default function FacultyPage() {
             alt={f.name}
             className="w-14 aspect-[7/5] h-auto max-w-none shrink-0 rounded-lg object-cover border border-[#E4DDF2]"
           />
-          <span className="font-medium">{f.name}</span>
+          <div className="space-y-1">
+            <span className="block font-medium">{f.name}</span>
+            {waitingIds.has(f.id) && (
+              <Link to="/admin/faculty-requests?tab=changes" onClick={(e) => e.stopPropagation()} className="inline-block">
+                <AdminBadge tone="warning">Change waiting</AdminBadge>
+              </Link>
+            )}
+          </div>
         </div>
       ),
     },
@@ -189,8 +199,6 @@ export default function FacultyPage() {
         title="Faculty"
         actions={[{ label: "Create Faculty", onClick: openCreate }]}
       />
-
-      <FeeChangesPanel />
 
       <AdminFilterBar
         canClear={!!search || isDeleted !== undefined || !!syllabusId || !!classId || !!subjectId}

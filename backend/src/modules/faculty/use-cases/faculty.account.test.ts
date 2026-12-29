@@ -221,15 +221,21 @@ test("my profile: returns only the tutor's own view, and refuses a blocked profi
     facultyId: faculty.id,
   });
   const { repo } = makeUsers([login]);
-  const details = { execute: async () => ({ subjectOffering: [] }) };
-  const view = await new GetMyFacultyProfileUseCase(repo, makeFaculties([faculty]) as any, details as any).execute(login.id!);
+  const slot = { id: "s1", variantId: "v1", day: "mon", time: "17:00", isAvailable: true, poolLimit: 5 };
+  const offering = { id: "v1", price: 300, subject: { id: "a", name: "Maths" }, class: { id: "b", name: "10" }, syllabus: { id: "c", name: "State" } };
+  const details = {
+    execute: async () => ({ subjectOffering: [offering], slots: [{ ...slot, pool: [{ id: "student-1" }] }], chapterSlots: [] }),
+  };
+  const variants: any = { findAllWithPopulatedSUbject: async () => [] };
+  const view = await new GetMyFacultyProfileUseCase(repo, makeFaculties([faculty]) as any, details as any, variants).execute(login.id!);
   assert.equal(view.name, "Anjali Menon");
-  assert.equal("contactPhone" in view, false);
-  assert.equal("contactEmail" in view, false);
+  assert.equal(view.contactEmail, EMAIL, "the tutor sees their own contact details");
+  assert.equal(view.slots[0]!.booked, 1);
+  assert.equal(JSON.stringify(view).includes("student-1"), false, "student identities are never sent");
 
   const blocked = makeFaculty({ id: faculty.id, isDeleted: true });
   await assert.rejects(
-    () => new GetMyFacultyProfileUseCase(repo, makeFaculties([blocked]) as any, details as any).execute(login.id!),
+    () => new GetMyFacultyProfileUseCase(repo, makeFaculties([blocked]) as any, details as any, variants).execute(login.id!),
     /Access denied/,
   );
 });

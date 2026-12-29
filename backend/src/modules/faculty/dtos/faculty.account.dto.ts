@@ -11,4 +11,10 @@ export const SetFacultyPasswordSchema = z.object({
     .regex(/\d/, "Password must include a number"),
 });
 
+export const RequestPasswordLinkSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter a valid email address").max(100),
+});
+
+export const CheckPasswordLinkSchema = SetFacultyPasswordSchema.pick({ token: true });
+
 export type SetFacultyPasswordDto = z.infer<typeof SetFacultyPasswordSchema>;

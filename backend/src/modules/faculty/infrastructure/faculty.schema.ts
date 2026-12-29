@@ -35,9 +35,26 @@ export interface IFaculty extends Document {
   draftData?: Record<string, unknown> | null;
   /** Earlier rejections, kept when the tutor re-applies on the same record. */
   rejectionHistory?: { reason: string; at: Date }[];
-  pendingFees?: { prices: { variantId: Types.ObjectId; price: number }[]; submittedAt: Date } | null;
+  /** Pending subject/fee/time change. The key names are older than subject and time changes. */
+  pendingFees?: {
+    prices: { variantId: Types.ObjectId; price: number }[];
+    addedSubjects?: { variantId: Types.ObjectId; price: number }[];
+    removedVariantIds?: Types.ObjectId[];
+    addedSlots?: { variantId: Types.ObjectId; day: string; time: Date }[];
+    removedSlots?: { variantId: Types.ObjectId; day: string; time: Date }[];
+    submittedAt: Date;
+  } | null;
   feeChangeRejectionReason?: string | null;
 }
+
+const pendingSubject = new Schema(
+  { variantId: { type: Schema.Types.ObjectId, ref: "SubjectVariant" }, price: Number },
+  { _id: false },
+);
+const pendingSlot = new Schema(
+  { variantId: { type: Schema.Types.ObjectId, ref: "SubjectVariant" }, day: String, time: Date },
+  { _id: false },
+);
 
 const facultySchema = new Schema<IFaculty>(
   {
@@ -154,11 +171,15 @@ const facultySchema = new Schema<IFaculty>(
     reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
     rejectionReason: { type: String, trim: true },
 
-    /* Fee changes from the tutor, live only after admin approves them */
+    /* Subject, fee and time changes from the tutor, live only after admin approves them */
     pendingFees: {
       type: new Schema(
         {
-          prices: [{ variantId: { type: Schema.Types.ObjectId, ref: "SubjectVariant" }, price: Number, _id: false }],
+          prices: [pendingSubject],
+          addedSubjects: [pendingSubject],
+          removedVariantIds: [{ type: Schema.Types.ObjectId, ref: "SubjectVariant" }],
+          addedSlots: [pendingSlot],
+          removedSlots: [pendingSlot],
           submittedAt: Date,
         },
         { _id: false },

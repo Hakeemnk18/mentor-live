@@ -7,12 +7,12 @@ import { FacultyApplicationController } from "../controller/faculty.application.
 import { FacultyDraftController } from "../controller/faculty.draft.controller.js";
 import {
   facultyApplicationLimiter,
-  facultyLoginLimiter,
+  facultyLoginLimiter, passwordLinkIpLimiter, passwordLinkEmailLimiter, passwordLinkCheckLimiter,
   otpSendLimiter,
   otpVerifyLimiter,
 } from "../../../config/rate.limit.js";
 import { FacultyAccountController } from "../controller/faculty.account.controller.js";
-import { FeeChangeController } from "../controller/faculty.fee.change.controller.js";
+import { ProfileChangeController } from "../controller/faculty.profile.change.controller.js";
 
 
 
@@ -86,6 +86,14 @@ router.post('/account/login', facultyLoginLimiter,
   (req, res) => accountController.login(req, res)
 )
 
+router.post('/account/request-link', passwordLinkIpLimiter, passwordLinkEmailLimiter,
+  (req, res) => accountController.requestLink(req, res)
+)
+
+router.post('/account/check-link', passwordLinkCheckLimiter,
+  (req, res) => accountController.checkLink(req, res)
+)
+
 router.post('/account/set-password', facultyLoginLimiter,
   (req, res) => accountController.setPassword(req, res)
 )
@@ -97,32 +105,32 @@ router.get('/me',
   (req, res) => accountController.myProfile(req, res)
 )
 
-// tutor: edit own profile (text and photo now, fees wait for admin)
+// tutor: edit own profile (text and photo now, subjects, fees and times wait for admin)
 router.put('/me',
   authenticate.authenticate,
   authorizeRoles("faculty"),
   (req, res) => accountController.updateMyProfile(req, res)
 )
 
-// admin: tutor fee changes waiting for a decision (before /:id)
-const feeChangeController = container.resolve(FeeChangeController);
+// admin: tutor profile changes waiting for a decision (before /:id)
+const profileChangeController = container.resolve(ProfileChangeController);
 
-router.get('/fee-changes',
+router.get('/profile-changes',
   authenticate.authenticate,
   authorizeRoles("admin"),
-  (req, res) => feeChangeController.list(req, res)
+  (req, res) => profileChangeController.list(req, res)
 )
 
-router.patch('/fee-changes/:id/approve',
+router.patch('/profile-changes/:id/approve',
   authenticate.authenticate,
   authorizeRoles("admin"),
-  (req, res) => feeChangeController.approve(req, res)
+  (req, res) => profileChangeController.approve(req, res)
 )
 
-router.patch('/fee-changes/:id/reject',
+router.patch('/profile-changes/:id/reject',
   authenticate.authenticate,
   authorizeRoles("admin"),
-  (req, res) => feeChangeController.reject(req, res)
+  (req, res) => profileChangeController.reject(req, res)
 )
 
 // create faculty

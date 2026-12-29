@@ -11,10 +11,16 @@ import { SummaryCard } from "./FormParts";
  */
 export default function SummaryStep({ form }: { form: FacultyForm }) {
   const { mode, options } = form;
-  const showTimes = mode === "create" || form.newVariantIds.size > 0;
+  const showTimes = mode === "create" || !!options.editSchedule || form.newVariantIds.size > 0;
+  const needsApproval = !!options.editSchedule && (form.subjectsChanged || form.timesChanged);
 
   return (
     <div className="space-y-3">
+      {needsApproval && (
+        <p className="m-0 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+          Subject, fee and class time changes go to the admin for approval. Your current ones stay live until then.
+        </p>
+      )}
       <ProfileCard form={form} onEdit={() => form.goToStepKey("profile")} />
       {options.contact && (
         <SummaryCard title="Contact" onEdit={() => form.goToStepKey("contact")}>
@@ -119,9 +125,9 @@ function SubjectsCard({ form, onEdit }: { form: FacultyForm; onEdit: () => void 
 }
 
 function TimesCard({ form, onEdit }: { form: FacultyForm; onEdit: () => void }) {
-  const { mode, timeRows } = form;
+  const { mode, options, timeRows } = form;
   /* subjects shown here, grouped by identical weekly schedule */
-  const vids = [...form.variantLabel.keys()].filter((vid) => mode === "create" || form.newVariantIds.has(vid));
+  const vids = [...form.variantLabel.keys()].filter(form.needsTimes);
   const scheduleOf = (vid: string) => timeRows.map((r) => ({ time: r.time, days: rowDays(r, form.scheduleKey(vid)) }));
 
   const groups = new Map<string, { vids: string[]; rows: { time: string; days: Weekday[] }[] }>();
@@ -135,7 +141,11 @@ function TimesCard({ form, onEdit }: { form: FacultyForm; onEdit: () => void }) 
   const missing = vids.filter((v) => form.slotCount(v) === 0);
 
   return (
-    <SummaryCard title={mode === "create" ? "Class times" : "New class times"} changed={mode === "edit"} onEdit={onEdit}>
+    <SummaryCard
+      title={mode === "create" || options.editSchedule ? "Class times" : "New class times"}
+      changed={options.editSchedule ? form.timesChanged : mode === "edit"}
+      onEdit={onEdit}
+    >
       <div className="space-y-3">
         <p className="m-0 text-xs text-gray-500">
           <b className="text-[#2A1650]">{total}</b> bookable slot{total === 1 ? "" : "s"} for{" "}

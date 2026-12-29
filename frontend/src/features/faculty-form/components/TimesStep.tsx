@@ -1,4 +1,6 @@
+import { useState } from "react";
 import toast from "react-hot-toast";
+import ConfirmModal from "../../admin/components/ConfirmModal";
 import TimeInput from "../../../shared/components/TimeInput";
 import { formatTimeAMPM } from "../../../shared/utils/time.utils";
 import { WEEKDAYS, type Weekday } from "../../../shared/utils/day.utils";
@@ -21,12 +23,16 @@ const QUICK_FILLS: { label: string; days: Weekday[] }[] = [
  * for each time, either shared by every subject or one grid per subject.
  */
 export default function TimesStep({ form }: { form: FacultyForm }) {
-  const { timeRows, errors, mode } = form;
+  const { timeRows, errors } = form;
+  /** asking before one subject's times replace the different times of the others */
+  const [askShared, setAskShared] = useState(false);
+  // public sign-up and the tutor's own edit speak to the tutor, admin does not
+  const isTutor = form.options.verifyPhone || !!form.options.editSchedule;
 
-  // Subjects that get times in this step: all of them (create) or only the newly added ones (edit)
+  // Subjects that get times in this step (see needsTimes in the form hook)
   const allVariants = form.subjectGroups
     .flatMap((g) => g.selectedVariants.map((v) => ({ variantId: v._id, label: form.variantLabel.get(v._id) ?? v.subjectName })))
-    .filter((v) => mode === "create" || form.newVariantIds.has(v.variantId));
+    .filter((v) => form.needsTimes(v.variantId));
 
   const activeId = allVariants.some((v) => v.variantId === form.scheduleVariantId)
     ? form.scheduleVariantId
@@ -50,53 +56,67 @@ export default function TimesStep({ form }: { form: FacultyForm }) {
       </p>
       {errors.slots && <p className="text-xs text-red-500 mb-2">{errors.slots}</p>}
 
+      {form.options.editSchedule && (
+        <p className="m-0 rounded-lg bg-[#F4F1FA] px-3 py-2 text-xs text-[#655B7E]">
+          These are your open class times. Booked or blocked times are not listed here and stay as they are.
+        </p>
+      )}
+
       <div className="space-y-4">
         {/* ── 1. Times of day ── */}
         <div className="rounded-xl border border-[#E4DDF2] p-3 sm:p-4 space-y-3">
-          <p className="m-0 text-xs font-semibold text-[#2A1650]">
-            1. Times of day <span className="font-normal text-gray-500">— each class is 1 hour</span>
-          </p>
+          <div>
+            <p className="m-0 text-sm font-semibold text-[#2A1650]">
+              {isTutor ? "1. When are you free to teach?" : "1. Times of day"}
+            </p>
+            <p className="m-0 mt-0.5 text-xs text-gray-500">
+              Choose a start and end time. Each class is 1 hour, so 4 PM to 7 PM makes 3 classes (4, 5 and 6 PM).
+            </p>
+          </div>
 
-          {/* a range: 11 AM to 6 PM → 11, 12, …, 5 PM */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-gray-500 w-12">From</span>
+          {/* a range: start and end on their own lines, inputs lined up in one column */}
+          <div className="grid grid-cols-[3rem_1fr] items-center gap-x-2 gap-y-2">
+            <span className="text-xs font-medium text-gray-600">Start</span>
             <TimeInput
               key={`from-${form.rangeKey}`}
               value={form.rangeFrom}
               onChange={(v) => { form.setRangeFrom(v); form.setSlotError(""); }}
             />
-            <span className="text-xs text-gray-500">to</span>
+            <span className="text-xs font-medium text-gray-600">End</span>
             <TimeInput
               key={`to-${form.rangeKey}`}
               value={form.rangeTo}
               onChange={(v) => { form.setRangeTo(v); form.setSlotError(""); }}
             />
-            <button
-              type="button"
-              onClick={form.handleAddRange}
-              disabled={!form.rangeFrom || !form.rangeTo}
-              className="shrink-0 h-10 px-4 inline-flex items-center rounded-full text-sm font-semibold text-white bg-[#6D35D9] hover:bg-[#5B2BC0] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              + Add hourly times
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={form.handleAddRange}
+            disabled={!form.rangeFrom || !form.rangeTo}
+            className="w-full sm:w-auto h-10 px-4 inline-flex items-center justify-center rounded-full text-sm font-semibold text-white bg-[#6D35D9] hover:bg-[#5B2BC0] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            + Add these class times
+          </button>
 
-          {/* or a single time */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-gray-500 w-12">or one</span>
-            <TimeInput
-              key={form.newRowTimeKey}
-              value={form.newRowTime}
-              onChange={(v) => { form.setNewRowTime(v); form.setSlotError(""); }}
-              hasError={!!form.slotError}
-            />
+          {/* or a single class */}
+          <div className="border-t border-[#EFE9FA] pt-3 space-y-2">
+            <p className="m-0 text-xs text-gray-500">Or add just one class by its start time</p>
+            <div className="grid grid-cols-[3rem_1fr] items-center gap-x-2">
+              <span className="text-xs font-medium text-gray-600">Start</span>
+              <TimeInput
+                key={form.newRowTimeKey}
+                value={form.newRowTime}
+                onChange={(v) => { form.setNewRowTime(v); form.setSlotError(""); }}
+                hasError={!!form.slotError}
+              />
+            </div>
             <button
               type="button"
               onClick={form.handleAddTimeRow}
               disabled={!form.newRowTime}
-              className="shrink-0 h-10 px-4 inline-flex items-center rounded-full text-sm font-semibold text-[#6D35D9] bg-[#F4F1FA] cursor-pointer hover:bg-[#EDE6FB] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full sm:w-auto h-10 px-4 inline-flex items-center justify-center rounded-full text-sm font-semibold text-[#6D35D9] bg-[#F4F1FA] cursor-pointer hover:bg-[#EDE6FB] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              + Add time
+              + Add one class
             </button>
           </div>
 
@@ -126,7 +146,7 @@ export default function TimesStep({ form }: { form: FacultyForm }) {
           <p className="text-xs text-gray-400 text-center py-2">Add subjects in the previous step first.</p>
         ) : timeRows.length === 0 ? (
           <p className="text-xs text-gray-400 text-center py-2">
-            Add the tutor's times above (for example from 11:00 AM to 6:00 PM), then pick the days.
+            {isTutor ? "Add your" : "Add the tutor's"} class times above, then pick the days.
           </p>
         ) : (
           <div className="rounded-xl border border-[#E4DDF2] p-3 sm:p-4 space-y-3">
@@ -146,7 +166,10 @@ export default function TimesStep({ form }: { form: FacultyForm }) {
                       type="button"
                       role="radio"
                       aria-checked={on}
-                      onClick={() => form.handleSetSameSchedule(o.same, variantIds, activeId)}
+                      onClick={() => {
+                        if (o.same && !form.sameSchedule && form.schedulesDiffer(variantIds)) setAskShared(true);
+                        else form.handleSetSameSchedule(o.same, variantIds, activeId);
+                      }}
                       className={`text-left rounded-xl border px-3 py-2.5 transition-colors ${
                         on ? "border-[#6D35D9] bg-[#F4F1FA]" : "border-[#E4DDF2] bg-white hover:border-[#CBB9F0]"
                       }`}
@@ -245,6 +268,19 @@ export default function TimesStep({ form }: { form: FacultyForm }) {
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={askShared}
+        title="Use one schedule for all subjects?"
+        message={`The subjects have different times. The times of "${active?.label ?? "this subject"}" will replace the times of the other subjects.`}
+        confirmLabel="Use these times"
+        confirmVariant="warning"
+        onConfirm={() => {
+          form.handleSetSameSchedule(true, variantIds, activeId);
+          setAskShared(false);
+        }}
+        onClose={() => setAskShared(false)}
+      />
     </FormSection>
   );
 }

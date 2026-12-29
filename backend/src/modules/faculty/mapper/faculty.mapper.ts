@@ -7,6 +7,22 @@ import type {
   FeaturedFacultyView,
 } from "../types/faculty.type.js";
 
+const toSubject = (p: any) => ({ variantId: String(p.variantId), price: p.price });
+const toSlot = (s: any) => ({ variantId: String(s.variantId), day: s.day, time: s.time });
+
+/** Older records only have `prices`; the other lists are then empty. */
+const toPendingChange = (doc: any) =>
+  doc?.submittedAt
+    ? {
+        prices: (doc.prices ?? []).map(toSubject),
+        addedSubjects: (doc.addedSubjects ?? []).map(toSubject),
+        removedVariantIds: (doc.removedVariantIds ?? []).map(String),
+        addedSlots: (doc.addedSlots ?? []).map(toSlot),
+        removedSlots: (doc.removedSlots ?? []).map(toSlot),
+        submittedAt: doc.submittedAt,
+      }
+    : null;
+
 export class FacultyMapper {
   static toDomain(facultyModelData: any): Faculty | null {
     if (!facultyModelData) {
@@ -57,16 +73,8 @@ export class FacultyMapper {
       contactEmail: facultyModelData.contactEmail ?? null,
       contactPhone: facultyModelData.contactPhone ?? null,
       previousRequestId: facultyModelData.previousRequestId ? facultyModelData.previousRequestId.toString() : null,
-      pendingFees: facultyModelData.pendingFees?.prices?.length
-        ? {
-            prices: facultyModelData.pendingFees.prices.map((p: any) => ({
-              variantId: p.variantId?.toString() ?? p.variantId,
-              price: p.price,
-            })),
-            submittedAt: facultyModelData.pendingFees.submittedAt,
-          }
-        : null,
-      feeChangeRejectionReason: facultyModelData.feeChangeRejectionReason ?? null,
+      pendingChange: toPendingChange(facultyModelData.pendingFees),
+      changeRejectionReason: facultyModelData.feeChangeRejectionReason ?? null,
     });
   }
 
@@ -101,13 +109,8 @@ export class FacultyMapper {
       contactEmail: facultyEntity.contactEmail,
       contactPhone: facultyEntity.contactPhone,
       previousRequestId: facultyEntity.previousRequestId,
-      pendingFees: facultyEntity.pendingFees
-        ? {
-            prices: facultyEntity.pendingFees.prices.map((p) => ({ variantId: p.variantId, price: p.price })),
-            submittedAt: facultyEntity.pendingFees.submittedAt,
-          }
-        : null,
-      feeChangeRejectionReason: facultyEntity.feeChangeRejectionReason,
+      pendingFees: facultyEntity.pendingChange,
+      feeChangeRejectionReason: facultyEntity.changeRejectionReason,
     };
   }
 

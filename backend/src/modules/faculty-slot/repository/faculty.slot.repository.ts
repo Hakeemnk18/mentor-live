@@ -13,7 +13,7 @@ import type {
   FacultySlotCreationProps,
 } from "../types/faculty.slot.type.js";
 import { dayOrder, type Weekday } from "../../../core/shared/type/weekday.type.js";
-import { toMinutes } from "../../../core/utils/validate.time.slot.js";
+import { sameClockTime, toMinutes } from "../../../core/utils/validate.time.slot.js";
 import { BookingModel } from "../../booking/infrastructure/booking.schema.js";
 
 /** Mon → Sun, then by time of day (Mongo would sort day names alphabetically). */
@@ -35,6 +35,15 @@ export class FacultySlotRepository implements IFacultySlotRepository {
     }));
 
     await FacultySlotModel.insertMany(docs, { ordered: false });
+  }
+
+  async retireSlots(slotIds: string[]): Promise<void> {
+    if (slotIds.length === 0) return;
+    const ids = slotIds.map((id) => new Types.ObjectId(id));
+    const booked = await BookingModel.distinct("slotId", { slotId: { $in: ids } });
+    await FacultySlotModel.updateMany({ _id: { $in: booked } }, { $set: { isAvailable: false } });
+    const bookedIds = new Set(booked.map(String));
+    await FacultySlotModel.deleteMany({ _id: { $in: ids.filter((id) => !bookedIds.has(String(id))) } });
   }
 
   /* ─── Fetching ──────────────────────────────────────────────────────── */
@@ -147,7 +156,7 @@ export class FacultySlotRepository implements IFacultySlotRepository {
     const siblings = await FacultySlotModel.find({
       facultyId: new Types.ObjectId(facultyId),
       day,
-      time,
+      ...sameClockTime(time),
       _id: { $ne: new Types.ObjectId(excludeSlotId) },
       isAvailable: true,
     })
@@ -176,7 +185,7 @@ export class FacultySlotRepository implements IFacultySlotRepository {
       {
         facultyId: new Types.ObjectId(facultyId),
         day,
-        time,
+        ...sameClockTime(time),
         _id: { $ne: new Types.ObjectId(excludeSlotId) },
       },
       { $set: { isAvailable: true } },

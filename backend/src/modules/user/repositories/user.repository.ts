@@ -23,8 +23,6 @@ export class UserRepository implements IUserRepository {
   }
 
   async findByEmail(email: string): Promise<User | null> {
-    const users = await UserModel.find({}).lean();
-    
     const foundDocument = await UserModel.findOne({
       email: email.toLowerCase(),
     }).lean();

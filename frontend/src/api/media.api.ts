@@ -1,4 +1,5 @@
 import axiosInstance from "./axios.instance";
+import { signupHeaders } from "./faculty.api";
 
 export type UploadSignature = {
   cloudName: string;
@@ -18,6 +19,6 @@ export const getUploadSignature = async (): Promise<UploadSignature> => {
 export const getApplicationUploadSignature = async (
   phoneNumber: string
 ): Promise<UploadSignature> => {
-  const res = await axiosInstance.post("/media/application/signature", { phoneNumber });
+  const res = await axiosInstance.post("/media/application/signature", { phoneNumber }, { headers: signupHeaders() });
   return res.data.data;
 };

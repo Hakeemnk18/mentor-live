@@ -7,6 +7,7 @@ import { ResponseMessages } from "../../../core/constants/response.message.js";
 import { handleError } from "../../../core/errors/custom.error.js";
 import type { IPhoneVerificationRepository } from "../../phone-verification/repository/phone.verification.repository.interface.js";
 import { FacultyPhoneSchema } from "../../faculty/dtos/faculty.application.dto.js";
+import { hasSignupSession } from "../../faculty/utils/signup.session.js";
 
 /** How long a passed phone code keeps the right to upload a photo. */
 const APPLICATION_PHOTO_WINDOW_MS = 30 * 60 * 1000;
@@ -33,7 +34,7 @@ export class MediaController implements IMediaController{
       const recentlyVerified =
         !!verification?.verifiedAt &&
         Date.now() - verification.verifiedAt.getTime() < APPLICATION_PHOTO_WINDOW_MS;
-      if (!verification?.isVerified || !recentlyVerified) {
+      if (!verification?.isVerified || !recentlyVerified || !hasSignupSession(req, phoneNumber)) {
         res.status(HttpStatusCode.FORBIDDEN).json({
           success: false,
           message: ResponseMessages.PHONE_NOT_VERIFIED,

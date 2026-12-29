@@ -15,6 +15,7 @@ import {
 } from "../dtos/faculty.application.dto.js";
 import { FacultyDraftDataSchema } from "../dtos/faculty.draft.dto.js";
 import { hasRecentPhoneProof } from "../utils/phone.proof.js";
+import { createSignupToken, hasSignupSession } from "../utils/signup.session.js";
 
 /** Public (no login) sign-up endpoints. Each one is rate limited in the routes. */
 @injectable()
@@ -39,6 +40,16 @@ export class FacultyApplicationController {
     @inject(SubmitFacultyDraftUseCase)
     private readonly _submitDraftUseCase: SubmitFacultyDraftUseCase,
   ) {}
+
+  /**
+   * The request must come from the browser that typed the OTP for this phone.
+   * 403, not 401: the website treats 401 as an expired login.
+   */
+  private allowed(req: Request, res: Response, phoneNumber: string): boolean {
+    if (hasSignupSession(req, phoneNumber)) return true;
+    res.status(HttpStatusCode.FORBIDDEN).json({ success: false, message: ResponseMessages.PHONE_PROOF_EXPIRED });
+    return false;
+  }
 
   /**
    * Send a new 6-digit code. Every send needs a new code, even if the phone was verified before
@@ -84,6 +95,7 @@ export class FacultyApplicationController {
       res.status(HttpStatusCode.OK).json({
         message: ResponseMessages.OTP_VERIFICATION_SUCCESS,
         success: true,
+        signupToken: createSignupToken(phoneNumber),
         previousRequest: rejected
           ? { rejectionReason: rejected.rejectionReason ?? "" }
           : null,
@@ -101,6 +113,7 @@ export class FacultyApplicationController {
   async loadDraft(req: Request, res: Response): Promise<void> {
     try {
       const phoneNumber = String(req.query.phoneNumber ?? "");
+      if (!this.allowed(req, res, phoneNumber)) return;
       const verification = await this._phoneVerificationRepo.findByPhoneNumber(phoneNumber);
       if (!hasRecentPhoneProof(verification)) {
         res.status(HttpStatusCode.UNAUTHORIZED).json({ success: false, message: ResponseMessages.PHONE_PROOF_EXPIRED });
@@ -134,6 +147,7 @@ export class FacultyApplicationController {
   async saveDraft(req: Request, res: Response): Promise<void> {
     try {
       const { phoneNumber, contactEmail, step, data } = req.body ?? {};
+      if (!this.allowed(req, res, String(phoneNumber ?? ""))) return;
       const parsedData = FacultyDraftDataSchema.parse(data ?? {});
       const id = await this._saveDraftUseCase.savePublic({
         phoneNumber: String(phoneNumber ?? ""),
@@ -152,6 +166,7 @@ export class FacultyApplicationController {
   async submitDraft(req: Request, res: Response): Promise<void> {
     try {
       const phoneNumber = String(req.body?.phoneNumber ?? "");
+      if (!this.allowed(req, res, phoneNumber)) return;
       const id = await this._submitDraftUseCase.submitPublic(phoneNumber);
       res.status(HttpStatusCode.CREATED).json({
         message: ResponseMessages.FACULTY_APPLICATION_RECEIVED,
@@ -171,6 +186,7 @@ export class FacultyApplicationController {
   async submit(req: Request, res: Response): Promise<void> {
     try {
       const { contactEmail, contactPhone, ...profile } = req.body ?? {};
+      if (!this.allowed(req, res, String(contactPhone ?? ""))) return;
       const parsedData = FacultyDraftDataSchema.parse(profile);
       await this._saveDraftUseCase.savePublic({
         phoneNumber: String(contactPhone ?? ""),

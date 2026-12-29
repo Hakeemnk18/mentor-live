@@ -25,9 +25,24 @@ export interface SubjectOfferingItem {
   price: number;
 }
 
-/** A fee change a tutor asked for, waiting for admin approval. */
-export interface PendingFeeChange {
+/** One weekly class time of one subject. Only the time of day matters (UTC digits = IST wall clock). */
+export interface SlotRef {
+  variantId: string;
+  day: Weekday;
+  time: Date;
+}
+
+/**
+ * What a tutor asked to change about subjects, fees and class times, waiting for admin approval.
+ * Stored as differences from the live profile, so admin edits made meanwhile are kept.
+ */
+export interface PendingProfileChange {
+  /** new fees of subjects the tutor already teaches */
   prices: SubjectOfferingItem[];
+  addedSubjects: SubjectOfferingItem[];
+  removedVariantIds: string[];
+  addedSlots: SlotRef[];
+  removedSlots: SlotRef[];
   submittedAt: Date;
 }
 
@@ -51,8 +66,8 @@ export interface FacultyProps {
   contactEmail?: string | null;
   contactPhone?: string | null;
   previousRequestId?: string | null;
-  pendingFees?: PendingFeeChange | null;
-  feeChangeRejectionReason?: string | null;
+  pendingChange?: PendingProfileChange | null;
+  changeRejectionReason?: string | null;
 }
 
 /** One row of the admin "Faculty requests" tab. */

@@ -17,6 +17,11 @@ export class SetFacultyPasswordUseCase implements ISetFacultyPasswordUseCase {
     @inject("IHashingService") private readonly _hashService: IHashingService,
   ) {}
 
+  /** Lets the page say "link expired" before the tutor types a password. Does not use the link up. */
+  async isLinkValid(token: string): Promise<boolean> {
+    return !!(await this._userRepository.findByPasswordSetTokenHash(hashOneTimeToken(token), new Date()));
+  }
+
   async execute(token: string, password: string): Promise<void> {
     const user = await this._userRepository.findByPasswordSetTokenHash(hashOneTimeToken(token), new Date());
     if (!user || !user.facultyId) {
@@ -29,6 +34,6 @@ export class SetFacultyPasswordUseCase implements ISetFacultyPasswordUseCase {
     }
 
     const hashed = await this._hashService.hash(password);
-    await this._userRepository.save(user.completePasswordSetup(hashed));
+    await this._userRepository.save(user.completePasswordSetup(hashed).incrementTokenVersion()); // signs out older sessions
   }
 }

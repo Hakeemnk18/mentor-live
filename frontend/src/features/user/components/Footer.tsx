@@ -10,6 +10,7 @@ const exploreLinks = [
   { label: "Book Tutor", to: "/book-tutor" },
   { label: "Blogs", to: "/blogs" },
   { label: "How it Works", to: "/#how-it-works" },
+  { label: "Tutor Login", to: "/faculty-login" },
 ];
 
 const Footer: React.FC = () => {

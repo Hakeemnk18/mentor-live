@@ -11,6 +11,22 @@ export const toMinutes = (iso: Date) => {
   return d.getUTCHours() * 60 + d.getUTCMinutes();
 };
 
+/**
+ * Mongo filter for "same clock time", whatever date the slot was saved with. A weekly class is only
+ * a day + a time: slots added on different days carry different dates and must still match.
+ */
+export const sameClockTime = (time: Date) => {
+  const minutes = toMinutes(time);
+  return {
+    $expr: {
+      $and: [
+        { $eq: [{ $hour: "$time" }, Math.floor(minutes / 60)] },
+        { $eq: [{ $minute: "$time" }, minutes % 60] },
+      ],
+    },
+  };
+};
+
 export const validateTime = (prev: number | null, curr: number) => {
   const ONE_HOUR = 60;
   const DAY_END = 24 * 60;

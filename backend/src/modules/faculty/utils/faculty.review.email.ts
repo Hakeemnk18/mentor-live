@@ -13,19 +13,19 @@ export const facultyApprovedEmail = (name: string, setPasswordUrl: string | null
       `Thank you for joining us.\n\nMentor Live`,
 });
 
-export const feeChangeApprovedEmail = (name: string) => ({
-  subject: "Your Mentor Live fee change is approved",
+export const profileChangeApprovedEmail = (name: string) => ({
+  subject: "Your Mentor Live profile change is approved",
   text:
     `Hi ${name},\n\n` +
-    `The fee change you asked for has been approved and is now live.\n\n` +
+    `The subject, fee or class time change you asked for has been approved and is now live.\n\n` +
     `Mentor Live`,
 });
 
-export const feeChangeRejectedEmail = (name: string, reason: string) => ({
-  subject: "Your Mentor Live fee change was not approved",
+export const profileChangeRejectedEmail = (name: string, reason: string) => ({
+  subject: "Your Mentor Live profile change was not approved",
   text:
     `Hi ${name},\n\n` +
-    `We could not approve the fee change you asked for. Your current fees stay as they are.\n\n` +
+    `We could not approve the change you asked for. Your subjects, fees and class times stay as they are.\n\n` +
     `Reason: ${reason}\n\nMentor Live`,
 });
 

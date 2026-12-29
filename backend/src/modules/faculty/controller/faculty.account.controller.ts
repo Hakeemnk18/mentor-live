@@ -8,7 +8,8 @@ import { LoginUserSchema } from "../../user/dtos/login.request.dto.js";
 import type { IFacultyLoginUseCase } from "../use-cases/interfaces/faculty.login.use-case.interface.js";
 import type { ISetFacultyPasswordUseCase } from "../use-cases/interfaces/set.faculty.password.use-case.interface.js";
 import type { IGetMyFacultyProfileUseCase } from "../use-cases/interfaces/get.my.faculty.profile.use-case.interface.js";
-import { SetFacultyPasswordSchema } from "../dtos/faculty.account.dto.js";
+import { CheckPasswordLinkSchema, RequestPasswordLinkSchema, SetFacultyPasswordSchema } from "../dtos/faculty.account.dto.js";
+import { RequestFacultyPasswordLinkUseCase } from "../use-cases/request.faculty.password.link.use-case.js";
 import { MyFacultyUpdateSchema } from "../dtos/my.faculty.dto.js";
 import type { IUpdateMyFacultyUseCase } from "../use-cases/interfaces/update.my.faculty.use-case.interface.js";
 
@@ -20,6 +21,7 @@ export class FacultyAccountController {
     @inject("ISetFacultyPasswordUseCase") private readonly _setPasswordUseCase: ISetFacultyPasswordUseCase,
     @inject("IGetMyFacultyProfileUseCase") private readonly _myProfileUseCase: IGetMyFacultyProfileUseCase,
     @inject("IUpdateMyFacultyUseCase") private readonly _updateMyFacultyUseCase: IUpdateMyFacultyUseCase,
+    @inject(RequestFacultyPasswordLinkUseCase) private readonly _requestLinkUseCase: RequestFacultyPasswordLinkUseCase,
   ) {}
 
   async login(req: Request, res: Response): Promise<void> {
@@ -33,6 +35,29 @@ export class FacultyAccountController {
         success: true,
         message: ResponseMessages.LOGIN_SUCCESS,
       });
+    } catch (error) {
+      handleError(res, error);
+    }
+  }
+
+  async requestLink(req: Request, res: Response): Promise<void> {
+    try {
+      const { email } = RequestPasswordLinkSchema.parse(req.body);
+      // not awaited: the answer and its timing must not show whether the email has an account
+      void this._requestLinkUseCase.execute(email).catch((error) => console.log("[Password link] failed:", error));
+      res.status(HttpStatusCode.OK).json({
+        success: true,
+        message: "If this email belongs to an approved tutor, a link is on its way.",
+      });
+    } catch (error) {
+      handleError(res, error);
+    }
+  }
+
+  async checkLink(req: Request, res: Response): Promise<void> {
+    try {
+      const { token } = CheckPasswordLinkSchema.parse(req.body);
+      res.status(HttpStatusCode.OK).json({ success: true, valid: await this._setPasswordUseCase.isLinkValid(token) });
     } catch (error) {
       handleError(res, error);
     }
@@ -54,8 +79,9 @@ export class FacultyAccountController {
   async updateMyProfile(req: Request & { user?: { id: string } }, res: Response): Promise<void> {
     try {
       const dto = MyFacultyUpdateSchema.parse(req.body);
-      await this._updateMyFacultyUseCase.execute(req.user!.id, dto);
-      res.status(HttpStatusCode.OK).json({ success: true, message: ResponseMessages.FACULTY_FEE_CHANGE_SENT });
+      const { needsApproval } = await this._updateMyFacultyUseCase.execute(req.user!.id, dto);
+      const message = needsApproval ? ResponseMessages.FACULTY_CHANGE_SENT : ResponseMessages.FACULTY_PROFILE_SAVED;
+      res.status(HttpStatusCode.OK).json({ success: true, message });
     } catch (error) {
       handleError(res, error);
     }

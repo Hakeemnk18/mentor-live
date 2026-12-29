@@ -88,3 +88,30 @@ export const facultyLoginLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
+
+/** Password link emails: per device/IP and per email address. */
+export const passwordLinkIpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { success: false, message: "Too many requests. Please wait a few minutes and try again." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+export const passwordLinkEmailLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 3,
+  keyGenerator: (req: { body?: { email?: unknown } }) => `email:${String(req.body?.email ?? "").trim().toLowerCase()}`,
+  message: { success: false, message: "A link was already requested for this email. Please try again in an hour." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+/** Checking whether a set-password link is still good. */
+export const passwordLinkCheckLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: { success: false, message: "Too many requests. Please wait a few minutes and try again." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});

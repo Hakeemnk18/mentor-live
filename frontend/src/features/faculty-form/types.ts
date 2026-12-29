@@ -61,6 +61,12 @@ export type FacultyFormOptions = {
   contact: boolean;
   /** The phone must pass an OTP check (public sign-up only). Admin enters it without a code. */
   verifyPhone: boolean;
+  /** The demo link is shown but may be left empty */
+  demoClassOptional?: boolean;
+  /** The name cannot be changed */
+  lockName?: boolean;
+  /** Edit mode: the whole weekly timetable is editable, not only the times of new subjects */
+  editSchedule?: boolean;
 };
 
 /** The payload the admin create/edit and the public application both send. */

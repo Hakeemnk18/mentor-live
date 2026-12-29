@@ -17,6 +17,9 @@ export interface IFacultySlotRepository {
   /** Removes all slots of a faculty (only when it has no bookings). */
   deleteAllByFaculty(facultyId: string): Promise<void>;
 
+  /** Removes slots from the timetable. A slot that a booking points to is blocked, not deleted. */
+  retireSlots(slotIds: string[]): Promise<void>;
+
   /** Find a single slot by its _id */
   findById(slotId: string): Promise<FacultySlot | null>;
 

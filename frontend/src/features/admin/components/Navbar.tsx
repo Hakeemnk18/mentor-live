@@ -6,6 +6,8 @@ import { useLogout } from "../../auth/hooks/useLogout";
 import toast from "react-hot-toast";
 import type { AuthUser } from "../../auth/type/auth.type";
 import BrandMark from "../../user/components/ui/BrandMark";
+import CountBadge from "../../../shared/components/CountBadge";
+import { useProfileChanges } from "../hooks/useProfileChanges";
 
 const ALL_NAV_ITEMS = [
   { label: "Faculty",      path: "/admin/faculty" },
@@ -37,6 +39,11 @@ const AdminNavbar: React.FC = () => {
     user?.role === "salesPerson"
       ? ALL_NAV_ITEMS.filter((item) => SALES_PERSON_PATHS.has(item.path))
       : ALL_NAV_ITEMS;
+
+  // a number on "Faculty Requests" while tutor changes wait for approval (admin only)
+  const waiting = useProfileChanges(user?.role === "admin").data?.length ?? 0;
+  const badge = (path: string) =>
+    path === "/admin/faculty-requests" && <CountBadge count={waiting} label="profile changes waiting" />;
 
   const handleLogout = async () => {
     try {
@@ -79,6 +86,7 @@ const AdminNavbar: React.FC = () => {
               className={linkClasses}
             >
               {item.label}
+              {badge(item.path)}
             </NavLink>
           ))}
 
@@ -92,10 +100,11 @@ const AdminNavbar: React.FC = () => {
 
         {/* Menu button below 1280px */}
         <button
-          className="xl:hidden text-gray-800 shrink-0 ml-4"
+          className="xl:hidden relative text-gray-800 shrink-0 ml-4"
           onClick={() => setOpen(!open)}
           aria-label="Toggle menu"
         >
+          {waiting > 0 && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#FF6B5E]" aria-hidden />}
           <svg
             className="w-6 h-6"
             fill="none"
@@ -134,6 +143,7 @@ const AdminNavbar: React.FC = () => {
                 }
               >
                 {item.label}
+                {badge(item.path)}
               </NavLink>
             ))}
 

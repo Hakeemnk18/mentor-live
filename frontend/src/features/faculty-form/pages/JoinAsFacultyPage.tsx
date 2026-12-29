@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useScrollToTopOnChange } from "../../../shared/hooks/useScrollToTopOnChange";
 import { getClassesList } from "../../../api/class.api";
@@ -79,6 +79,12 @@ export default function JoinAsFacultyPage() {
           <p className="mt-1 text-sm text-gray-500">
             Tell us what you teach. Our team reviews every request before your profile goes live.
           </p>
+          <Link
+            to="/faculty-login"
+            className="mt-3 inline-flex items-center h-9 px-4 rounded-full border border-[#D9CCF5] bg-white text-sm font-semibold text-[#6D35D9] hover:bg-[#F4F1FA]"
+          >
+            Already a tutor? Log in
+          </Link>
         </div>
 
         <div ref={cardRef} className="scroll-mt-24 bg-white rounded-2xl shadow-sm border border-[#EFE9FA] overflow-hidden">

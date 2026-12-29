@@ -21,8 +21,8 @@ import type { RemoveUserFromPoolDto } from "../../booking/dto/remove.student.fro
 export interface IFacultyRepository {
   create(facultyEntity: Faculty): Promise<Faculty>;
   findById(id: string): Promise<Faculty | null>;
-  /** Live faculties with a fee change waiting for admin */
-  findPendingFeeChanges(): Promise<Faculty[]>;
+  /** Live faculties with a profile change waiting for admin */
+  findPendingProfileChanges(): Promise<Faculty[]>;
   findByName(name: string): Promise<Faculty | null>;
 
   /** Same name, not deleted and not rejected (a rejected request may be re-applied). */

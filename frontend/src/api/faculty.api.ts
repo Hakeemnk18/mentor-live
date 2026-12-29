@@ -1,5 +1,7 @@
 import { timeStringToISOSlot } from "../features/faculty-form/utils/schedule.utils";
 import axiosInstance from "./axios.instance";
+import type { SubjectOffering, SubjectSlotGroup } from "../shared/types/faculty.types";
+import type { Weekday } from "../shared/utils/day.utils";
 import type { FacultyRequestRow, FacultyRequestStatus } from "../shared/types/faculty.types";
 
 import type {
@@ -70,9 +72,16 @@ export const sendFacultyApplicationCode = async (
   return { alreadyVerified: !!res.data?.alreadyVerified };
 };
 
+/**
+ * Proves this browser typed the OTP. Kept in memory only: after a reload the tutor verifies again.
+ */
+let signupToken = "";
+export const signupHeaders = () => ({ "x-signup-token": signupToken });
+
 /** Checks the code. On success the server saves the phone and the email on the tutor's draft. */
 export const verifyFacultyApplicationCode = async (phoneNumber: string, otp: string, email: string) => {
   const res = await axiosInstance.post("/faculties/applications/code/verify", { phoneNumber, otp, email });
+  signupToken = res.data?.signupToken ?? "";
   return res.data;
 };
 
@@ -80,7 +89,7 @@ export const verifyFacultyApplicationCode = async (phoneNumber: string, otp: str
 export const submitFacultyApplication = async (
   payload: Record<string, unknown>
 ): Promise<{ id: string }> => {
-  const res = await axiosInstance.post("/faculties/applications", payload);
+  const res = await axiosInstance.post("/faculties/applications", payload, { headers: signupHeaders() });
   return res.data;
 };
 
@@ -98,7 +107,7 @@ export type FacultyDraftLoad = {
 
 /** Public: after the OTP, load the saved draft for this phone (if any). */
 export const loadFacultyDraft = async (phoneNumber: string): Promise<FacultyDraftLoad> => {
-  const res = await axiosInstance.get("/faculties/applications/draft", { params: { phoneNumber } });
+  const res = await axiosInstance.get("/faculties/applications/draft", { params: { phoneNumber }, headers: signupHeaders() });
   return res.data;
 };
 
@@ -109,7 +118,7 @@ export const saveFacultyDraft = async (body: {
   step: number;
   data: Record<string, unknown>;
 }): Promise<{ id: string }> => {
-  const res = await axiosInstance.put("/faculties/applications/draft", body);
+  const res = await axiosInstance.put("/faculties/applications/draft", body, { headers: signupHeaders() });
   return res.data;
 };
 
@@ -332,34 +341,62 @@ export const loginFaculty = async (email: string, password: string) => {
   return res.data;
 };
 
+/** Emails a password link. The answer is the same whether or not the email has an account. */
+export const requestFacultyPasswordLink = async (email: string): Promise<string> => {
+  const res = await axiosInstance.post("/faculties/account/request-link", { email });
+  return res.data.message;
+};
+
+export const checkFacultyPasswordLink = async (token: string): Promise<boolean> => {
+  const res = await axiosInstance.post("/faculties/account/check-link", { token });
+  return !!res.data.valid;
+};
+
 export const setFacultyPassword = async (token: string, password: string) => {
   const res = await axiosInstance.post("/faculties/account/set-password", { token, password });
   return res.data;
 };
 
-export type MyFacultySubject = {
-  variantId: string;
-  subjectName: string;
-  className: string;
-  syllabusName: string;
-  /** live fee */
-  price: number;
+/** A subject the tutor teaches (or asked to teach) with its fee per hour */
+export type MyFacultySubject = SubjectOffering;
+
+export type SlotChange = { variantId: string; day: Weekday; time: string };
+
+export type MySlot = SlotChange & {
+  id: string;
+  /** false = booked or blocked */
+  isAvailable: boolean;
+  /** students waiting */
+  booked: number;
+  poolLimit: number;
+};
+
+export type MyChapterClass = { id: string; name: string; isAvailable: boolean; booked: number; poolLimit: number };
+
+export type MyPendingChange = {
+  submittedAt: string;
+  prices: { variantId: string; price: number }[];
+  addedSubjects: MyFacultySubject[];
+  removedVariantIds: string[];
+  addedSlots: SlotChange[];
+  removedSlots: SlotChange[];
 };
 
 export type MyFacultyProfile = {
   id: string;
   name: string;
   status: string;
-  rejectionReason: string | null;
   qualifications: string[];
   description: string;
   demoClass: string;
   image: { url: string; publicId: string } | null;
-  subjects: MyFacultySubject[];
-  /** fee changes waiting for admin: variantId → new fee */
-  pendingFees: { variantId: string; price: number }[];
-  pendingSince: string | null;
-  feeChangeRejectionReason: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  subjectOffering: MyFacultySubject[];
+  slots: MySlot[];
+  chapterClasses: MyChapterClass[];
+  pendingChange: MyPendingChange | null;
+  changeRejectionReason: string | null;
 };
 
 /** The logged-in tutor's own profile */
@@ -373,45 +410,53 @@ export type MyFacultyUpdatePayload = {
   description: string;
   demoClass: string;
   image?: { url: string; publicId: string };
-  /** Every subject the tutor teaches, with the fee they want */
+  /** Every subject the tutor wants to teach, with its fee */
   subjects: { variantId: string; price: number }[];
+  /** The whole open weekly timetable the tutor wants */
+  subjectSlots: SubjectSlotGroup[];
 };
 
-/** Saves the tutor's edits. Text and photo go live; changed fees wait for admin. */
+/** Saves the tutor's edits. Text and photo go live; subject, fee and time changes wait for admin. */
 export const updateMyFacultyProfile = async (payload: MyFacultyUpdatePayload): Promise<string> => {
   const res = await axiosInstance.put("/faculties/me", payload);
   return res.data.message as string;
 };
 
-/* ---------- Fee changes (admin queue) ---------- */
+/* ---------- Tutor changes (admin queue) ---------- */
 
-export type FeeChangeLine = {
+export type ProfileChangeLine = {
   variantId: string;
   subjectName: string;
   className: string;
   syllabusName: string;
-  oldPrice: number;
-  newPrice: number;
+  /** null = the subject is being added */
+  oldPrice: number | null;
+  /** null = the subject is being removed */
+  newPrice: number | null;
+  /** times that stay as they are */
+  keptSlots: SlotChange[];
+  addedSlots: SlotChange[];
+  removedSlots: SlotChange[];
 };
 
-export type FeeChangeRequest = {
+export type ProfileChangeRequest = {
   facultyId: string;
   name: string;
   submittedAt: string;
-  lines: FeeChangeLine[];
+  lines: ProfileChangeLine[];
 };
 
-export const getFeeChanges = async (): Promise<FeeChangeRequest[]> => {
-  const res = await axiosInstance.get("/faculties/fee-changes");
+export const getProfileChanges = async (): Promise<ProfileChangeRequest[]> => {
+  const res = await axiosInstance.get("/faculties/profile-changes");
   return res.data.data ?? [];
 };
 
-export const approveFeeChange = async (facultyId: string) => {
-  const res = await axiosInstance.patch(`/faculties/fee-changes/${facultyId}/approve`);
+export const approveProfileChange = async (facultyId: string) => {
+  const res = await axiosInstance.patch(`/faculties/profile-changes/${facultyId}/approve`);
   return res.data;
 };
 
-export const rejectFeeChange = async (facultyId: string, reason: string) => {
-  const res = await axiosInstance.patch(`/faculties/fee-changes/${facultyId}/reject`, { reason });
+export const rejectProfileChange = async (facultyId: string, reason: string) => {
+  const res = await axiosInstance.patch(`/faculties/profile-changes/${facultyId}/reject`, { reason });
   return res.data;
 };

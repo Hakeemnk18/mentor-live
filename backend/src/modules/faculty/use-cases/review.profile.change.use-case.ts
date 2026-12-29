@@ -3,32 +3,49 @@ import { CustomError } from "../../../core/errors/custom.error.js";
 import { ResponseMessages } from "../../../core/constants/response.message.js";
 import { HttpStatusCode } from "../../../core/constants/http.status.codes.js";
 import type { IEmailService } from "../../../core/ports/email.service.interface.js";
+import type { IFacultySlotRepository } from "../../faculty-slot/repository/faculty.slot.repository.interface.js";
 import type { IFacultyRepository } from "../repository/faculty.repository.interface.js";
 import type { Faculty } from "../entities/faculty.entity.js";
-import { feeChangeApprovedEmail, feeChangeRejectedEmail } from "../utils/faculty.review.email.js";
-import type { IReviewFeeChangeUseCase } from "./interfaces/fee.change.use-case.interface.js";
+import { profileChangeApprovedEmail, profileChangeRejectedEmail } from "../utils/faculty.review.email.js";
+import { planSlotChange } from "../utils/slot.change.plan.js";
+import type { IReviewProfileChangeUseCase } from "./interfaces/profile.change.use-case.interface.js";
 
-/** Admin accepts or declines a tutor's fee change. The tutor is emailed either way. */
+/** Admin accepts or declines a tutor's change. The tutor is emailed either way. */
 @injectable()
-export class ReviewFeeChangeUseCase implements IReviewFeeChangeUseCase {
+export class ReviewProfileChangeUseCase implements IReviewProfileChangeUseCase {
   constructor(
     @inject("IFacultyRepository") private readonly _facultyRepository: IFacultyRepository,
+    @inject("IFacultySlotRepository") private readonly _slotRepository: IFacultySlotRepository,
     @inject("IEmailService") private readonly _emailService: IEmailService,
   ) {}
 
   async approve(facultyId: string): Promise<void> {
     const faculty = await this.loadOrFail(facultyId);
-    const updated = faculty.approveFeeChange();
+    const updated = faculty.approveChange();
+
+    // planned before anything is written, so a conflict leaves the profile untouched
+    const plan = planSlotChange(
+      facultyId,
+      faculty.pendingChange!,
+      updated.subjectOffering,
+      await this._slotRepository.findAllByFaculty(facultyId),
+    );
+
+    await this._slotRepository.retireSlots(plan.retireIds);
+    for (const id of plan.reopenIds) await this._slotRepository.setAvailability(id, true);
+    if (plan.create.length > 0) await this._slotRepository.createMany(plan.create);
+    // saved last: if a slot write fails, the request stays in the queue and can be approved again
     await this._facultyRepository.save(updated);
-    const mail = feeChangeApprovedEmail(updated.name);
+
+    const mail = profileChangeApprovedEmail(updated.name);
     await this.notify(updated, mail.subject, mail.text);
   }
 
   async reject(facultyId: string, reason: string): Promise<void> {
     const faculty = await this.loadOrFail(facultyId);
-    const updated = faculty.rejectFeeChange(reason);
+    const updated = faculty.rejectChange(reason);
     await this._facultyRepository.save(updated);
-    const mail = feeChangeRejectedEmail(updated.name, reason);
+    const mail = profileChangeRejectedEmail(updated.name, reason);
     await this.notify(updated, mail.subject, mail.text);
   }
 
@@ -46,7 +63,7 @@ export class ReviewFeeChangeUseCase implements IReviewFeeChangeUseCase {
     try {
       await this._emailService.send({ to: faculty.contactEmail, subject, text });
     } catch (error) {
-      console.log(`[Fee change] email to ${faculty.contactEmail} failed:`, error);
+      console.log(`[Profile change] email to ${faculty.contactEmail} failed:`, error);
     }
   }
 }

@@ -26,6 +26,7 @@ import {
   fetchSyllabusCatalog,
   makeEmptyBlock,
 } from "../utils/subject.utils";
+import { scheduleFromSlots, timetableSignature } from "../utils/schedule.prefill";
 import {
   descriptionProblem,
   feeProblem,
@@ -206,6 +207,12 @@ export function useFacultyForm({
 
     // Subjects: one block per syllabus + subject, with the classes the tutor teaches it in
     const offerings = initialData.subjectOffering ?? [];
+    if (options.editSchedule) {
+      const openSlots = (initialData.slots ?? []).filter((s) => s.isAvailable !== false);
+      const schedule = scheduleFromSlots(openSlots, offerings.map((o) => o.id));
+      setTimeRows(schedule.rows);
+      setSameSchedule(schedule.sameSchedule);
+    }
     if (offerings.length === 0) {
       setBlocks([makeEmptyBlock()]);
       return;
@@ -229,7 +236,7 @@ export function useFacultyForm({
         return { ...b, fee: prices[0] ?? 0, customFees: !same };
       })
     ); // their syllabus catalogs load in the effect below
-  }, [open, mode, initialData]);
+  }, [open, mode, initialData, options.editSchedule]);
 
   /* Load the subject catalog (which subjects exist for each class) for every syllabus in use —
      once per syllabus, and only when the class list is available. */
@@ -300,6 +307,13 @@ export function useFacultyForm({
   /* WIZARD: which steps this form shows                                */
   /* ================================================================ */
 
+  /** The class times step covers these subjects: all of them, or (admin edit) only the new ones */
+  const needsTimes = (variantId: string) => mode === "create" || !!options.editSchedule || newVariantIds.has(variantId);
+
+  /** A subject with a booked or blocked time already has a class, even with nothing ticked */
+  const hasClosedTime = (variantId: string) =>
+    (initialData?.slots ?? []).some((s) => s.variantId === variantId && s.isAvailable === false);
+
   const flow: StepKey[] =
     mode === "create"
       ? [
@@ -312,7 +326,7 @@ export function useFacultyForm({
           ...(options.chapters ? (["chapters"] as StepKey[]) : []),
           "summary",
         ]
-      : newVariantIds.size > 0
+      : options.editSchedule || newVariantIds.size > 0
         ? ["profile", "photo", "subjects", "times", "summary"]
         : ["profile", "photo", "subjects", "summary"];
   const lastStep = flow.length - 1;
@@ -341,7 +355,7 @@ export function useFacultyForm({
 
   const validate = () => {
     const e: Record<string, string> = {};
-    const nameError = nameProblem(name);
+    const nameError = options.lockName ? "" : nameProblem(name);
     if (nameError) e.name = nameError;
     const qualificationsError = qualificationsProblem(splitQualifications(qualifications));
     if (qualificationsError) e.qualifications = qualificationsError;
@@ -349,7 +363,7 @@ export function useFacultyForm({
     if (descriptionError) e.description = descriptionError;
     if (options.demoClass) {
       if (!demoClass.trim()) {
-        e.demoClass = "Demo class video link is required";
+        if (!options.demoClassOptional) e.demoClass = "Demo class video link is required";
       } else {
         try { new URL(demoClass.trim()); } catch {
           e.demoClass = "Must be a valid URL (starting with https://)";
@@ -382,13 +396,13 @@ export function useFacultyForm({
       }
     }
 
-    if (mode === "create" || newVariantIds.size > 0) {
-      const allVariants = mode === "create" ? allSelected : [...newVariantIds];
+    const timedVariants = allSelected.filter((v) => needsTimes(v) && !hasClosedTime(v));
+    if (timedVariants.length > 0) {
       if (timeRows.length === 0) {
         e.slots = "Add at least one class time";
-      } else if (allVariants.length > 0) {
-        // Every selected subject needs at least one ticked day + time
-        const missing = allVariants.filter((v) => slotCount(v) === 0);
+      } else {
+        // Every subject needs at least one ticked day + time
+        const missing = timedVariants.filter((v) => slotCount(v) === 0);
         if (missing.length > 0) {
           e.slots = `Tick at least one day and time for every subject (missing: ${missing.map((v) => variantLabel.get(v) ?? "a subject").join(", ")})`;
         }
@@ -576,6 +590,12 @@ export function useFacultyForm({
     });
   };
 
+  /** True when the subjects do not all have the same days and times */
+  const schedulesDiffer = (variantIds: string[]) => {
+    const sig = (v: string) => timeRows.map((r) => rowDays(r, v).join(",")).join("|");
+    return variantIds.some((v) => sig(v) !== sig(variantIds[0]));
+  };
+
   /** Switch between one shared schedule and a schedule per subject (nothing is lost either way) */
   const handleSetSameSchedule = (same: boolean, variantIds: string[], activeId: string) => {
     if (same === sameSchedule) return;
@@ -591,13 +611,7 @@ export function useFacultyForm({
       setSameSchedule(false);
       return;
     }
-    // per subject → shared: everyone gets the open subject's times (ask first if they differ)
-    const sig = (v: string) => timeRows.map((r) => rowDays(r, v).join(",")).join("|");
-    const differ = variantIds.some((v) => sig(v) !== sig(activeId));
-    if (
-      differ &&
-      !window.confirm(`Subjects have different times. Use the times of "${variantLabel.get(activeId) ?? "this subject"}" for every subject?`)
-    ) return;
+    // per subject → shared: everyone gets the open subject's times (the step asks first, see schedulesDiffer)
     setTimeRows((prev) => prev.map((r) => ({ ...r, days: { ...r.days, [ALL_SUBJECTS]: [...rowDays(r, activeId)] } })));
     setSameSchedule(true);
   };
@@ -743,7 +757,7 @@ export function useFacultyForm({
       payload.contactPhone = contactPhone;
     }
 
-    if (mode === "create") {
+    if (mode === "create" || options.editSchedule) {
       payload.subjectSlots = buildSubjectSlots(allSelected);
       if (options.chapters) payload.chapterSlots = chapterSlots.map((c) => ({ chapter: c.chapter }));
     } else {
@@ -911,6 +925,17 @@ export function useFacultyForm({
       demoClass.trim() !== (initialData.demoClass ?? "") ||
       isFeatured !== (initialData.isFeatured ?? false));
   const photoChanged = mode === "edit" && !!imageFile;
+  /** Tutor edit: a time was ticked or unticked */
+  const timesChanged =
+    !!options.editSchedule &&
+    timetableSignature((initialData?.slots ?? []).filter((s) => s.isAvailable !== false)) !==
+      timetableSignature(
+        subjectGroups.flatMap((g) =>
+          g.selected.flatMap((variantId) =>
+            timeRows.flatMap((r) => rowDays(r, scheduleKey(variantId)).map((day) => ({ variantId, day, time: r.time })))
+          )
+        )
+      );
   const subjectsChanged =
     mode === "edit" &&
     (initialData?.subjectOffering ?? []).map((o) => `${o.id}:${o.price ?? 0}`).sort().join("|") !==
@@ -984,6 +1009,7 @@ export function useFacultyForm({
     scheduleKey,
     slotCount,
     newVariantIds,
+    needsTimes,
     variantLabel,
     subjectGroups,
     handleAddTimeRow,
@@ -995,6 +1021,7 @@ export function useFacultyForm({
     handleFillAllRows,
     handleToggleColumn,
     handleSetSameSchedule,
+    schedulesDiffer,
     // chapters
     chapterSlots,
     chapterPicks, setChapterPicks,
@@ -1007,6 +1034,7 @@ export function useFacultyForm({
     profileChanged,
     photoChanged,
     subjectsChanged,
+    timesChanged,
   };
 }
 

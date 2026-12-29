@@ -22,6 +22,7 @@ import { AdminAsyncMultiSelect, AdminButton, AdminBadge } from "../components/ui
 import type { AsyncOption } from "../components/ui";
 import { CHAPTER_SEARCH_LIMIT, searchChapters } from "../components/chapterSearch";
 import { handleApiError } from "../../../shared/utils/handle.api.error";
+import { getYoutubeId } from "../../../shared/utils/youtube.utils";
 import type { TimeSlot, ChapterSlot, FacultyData } from "../../../shared/types/faculty.types";
 import type { PoolBooking } from "../../../shared/types/booking.types";
 /* ================================================================== */
@@ -35,24 +36,6 @@ import type { PoolBooking } from "../../../shared/types/booking.types";
 //   const localIsoDate = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
 //   return localIsoDate.toISOString();
 // };
-
-/** Extract YouTube video ID from various URL formats */
-const getYoutubeId = (url: string): string | null => {
-  if (!url) return null;
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=)([\w-]{11})/,
-    /(?:youtu\.be\/)([\w-]{11})/,
-    /(?:youtube\.com\/embed\/)([\w-]{11})/,
-    /(?:youtube\.com\/v\/)([\w-]{11})/,
-    /(?:youtube\.com\/live\/)([\w-]{11})/,   // YouTube Live URLs
-    /(?:youtube\.com\/shorts\/)([\w-]{11})/, // YouTube Shorts
-  ];
-  for (const p of patterns) {
-    const match = url.match(p);
-    if (match) return match[1];
-  }
-  return null;
-};
 
 /* ================================================================== */
 /* COMPONENT                                                            */

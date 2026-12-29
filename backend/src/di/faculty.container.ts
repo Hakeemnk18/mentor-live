@@ -47,9 +47,9 @@ import { FacultyLoginUseCase } from "../modules/faculty/use-cases/faculty.login.
 import type { IGetMyFacultyProfileUseCase } from "../modules/faculty/use-cases/interfaces/get.my.faculty.profile.use-case.interface.js";
 import { GetMyFacultyProfileUseCase } from "../modules/faculty/use-cases/get.my.faculty.profile.use-case.js";
 
-import type { IListFeeChangesUseCase, IReviewFeeChangeUseCase } from "../modules/faculty/use-cases/interfaces/fee.change.use-case.interface.js";
-import { ListFeeChangesUseCase } from "../modules/faculty/use-cases/list.fee.changes.use-case.js";
-import { ReviewFeeChangeUseCase } from "../modules/faculty/use-cases/review.fee.change.use-case.js";
+import type { IListProfileChangesUseCase, IReviewProfileChangeUseCase } from "../modules/faculty/use-cases/interfaces/profile.change.use-case.interface.js";
+import { ListProfileChangesUseCase } from "../modules/faculty/use-cases/list.profile.changes.use-case.js";
+import { ReviewProfileChangeUseCase } from "../modules/faculty/use-cases/review.profile.change.use-case.js";
 import type { IUpdateMyFacultyUseCase } from "../modules/faculty/use-cases/interfaces/update.my.faculty.use-case.interface.js";
 import { UpdateMyFacultyUseCase } from "../modules/faculty/use-cases/update.my.faculty.use-case.js";
 
@@ -150,11 +150,11 @@ export const registerFacultyDependencies = () => {
     useClass: UpdateMyFacultyUseCase,
   });
 
-  container.register<IListFeeChangesUseCase>("IListFeeChangesUseCase", {
-    useClass: ListFeeChangesUseCase,
+  container.register<IListProfileChangesUseCase>("IListProfileChangesUseCase", {
+    useClass: ListProfileChangesUseCase,
   });
 
-  container.register<IReviewFeeChangeUseCase>("IReviewFeeChangeUseCase", {
-    useClass: ReviewFeeChangeUseCase,
+  container.register<IReviewProfileChangeUseCase>("IReviewProfileChangeUseCase", {
+    useClass: ReviewProfileChangeUseCase,
   });
 };

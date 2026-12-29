@@ -11,13 +11,19 @@ export default function ProfileStep({ form }: { form: FacultyForm }) {
         Fields marked <span className="text-[#FF6B5E] ml-0.5">*</span> are required.
       </p>
 
-      <FormField label="Full name" required error={errors.name}>
+      <FormField
+        label="Full name"
+        required={!form.options.lockName}
+        hint={form.options.lockName ? "To change your name, please contact us" : undefined}
+        error={errors.name}
+      >
         <input
           value={form.name}
           onChange={(e) => { form.setName(e.target.value); clearFieldError("name"); }}
           maxLength={100}
           placeholder="e.g. Neha Thomas"
-          className={adminInputCls(!!errors.name)}
+          disabled={form.options.lockName}
+          className={adminInputCls(!!errors.name) + " disabled:bg-gray-50 disabled:text-gray-500"}
         />
       </FormField>
 
@@ -53,7 +59,12 @@ export default function ProfileStep({ form }: { form: FacultyForm }) {
       </FormField>
 
       {form.options.demoClass && (
-        <FormField label="Demo class video link" required hint="A YouTube link students can watch before booking" error={errors.demoClass}>
+        <FormField
+          label="Demo class video link"
+          required={!form.options.demoClassOptional}
+          hint="A YouTube link students can watch before booking"
+          error={errors.demoClass}
+        >
           <input
             value={form.demoClass}
             onChange={(e) => { form.setDemoClass(e.target.value); clearFieldError("demoClass"); }}

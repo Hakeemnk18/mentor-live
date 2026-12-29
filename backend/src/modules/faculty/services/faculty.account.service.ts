@@ -10,7 +10,7 @@ import type { Faculty } from "../entities/faculty.entity.js";
 import type { IFacultyRepository } from "../repository/faculty.repository.interface.js";
 
 /** How long a set-password link works */
-const SET_PASSWORD_LINK_HOURS = 24;
+export const SET_PASSWORD_LINK_HOURS = 24;
 
 /** Public website address (first entry of FRONTEND_URL), without a trailing slash */
 export const frontendBase = () =>
