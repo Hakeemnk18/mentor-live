@@ -59,7 +59,9 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
 
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
   const [resendAt, setResendAt] = useState<number | null>(null);
-  const [blockedUntil, setBlockedUntil] = useState<number | null>(null);
+  /** The server limits asking for codes and checking codes separately, each with its own end time. */
+  const [sendBlockedUntil, setSendBlockedUntil] = useState<number | null>(null);
+  const [checkBlockedUntil, setCheckBlockedUntil] = useState<number | null>(null);
   const [otp, setOtp] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -83,9 +85,12 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
   const codeRemaining = expiresAt !== null ? expiresAt - now : 0;
   const codeExpired = codeSent && codeRemaining <= 0;
   const resendRemaining = resendAt !== null ? resendAt - now : 0;
-  const blockRemaining = blockedUntil !== null ? blockedUntil - now : 0;
-  const blocked = blockRemaining > 0;
-  const canResend = !sending && !blocked && resendRemaining <= 0;
+  const checkBlockRemaining = checkBlockedUntil !== null ? checkBlockedUntil - now : 0;
+  const checkBlocked = checkBlockRemaining > 0;
+  // a new code is no use while codes cannot be checked, so that limit stops sending too
+  const sendBlockRemaining = Math.max(sendBlockedUntil !== null ? sendBlockedUntil - now : 0, checkBlockRemaining);
+  const sendBlocked = sendBlockRemaining > 0;
+  const canResend = !sending && !sendBlocked && resendRemaining <= 0;
 
   const phoneHint = !phoneTyped
     ? form.options.verifyPhone
@@ -102,6 +107,9 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
     setResendAt(null);
     setOtp("");
     setCodeError(null);
+    // the limits belong to the old number
+    setSendBlockedUntil(null);
+    setCheckBlockedUntil(null);
   };
 
   const sendCode = async () => {
@@ -110,7 +118,7 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
       setEmailTouched(true);
       return;
     }
-    if (!phoneValid || blocked) return;
+    if (!phoneValid || sendBlocked) return;
     try {
       setSending(true);
       setCodeError(null);
@@ -123,7 +131,7 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
     } catch (err) {
       const until = blockedUntilFrom(err);
       if (until) {
-        setBlockedUntil(until);
+        setSendBlockedUntil(until);
       } else if ((err as ApiErr)?.response?.status === 409) {
         // the email is taken: show it under the email field, where the tutor can fix it
         form.setErrors((prev) => ({
@@ -139,7 +147,7 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
   };
 
   const verifyCode = async () => {
-    if (blocked) return;
+    if (checkBlocked) return;
     if (codeExpired) {
       setCodeError("The OTP has expired. Request a new OTP to continue.");
       return;
@@ -164,7 +172,7 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
     } catch (err) {
       const until = blockedUntilFrom(err);
       if (until) {
-        setBlockedUntil(until);
+        setCheckBlockedUntil(until);
         return;
       }
       const message = errorMessage(err).toLowerCase();
@@ -233,12 +241,15 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
         </div>
       )}
 
-      {blocked && !form.phoneVerified && (
+      {sendBlocked && !form.phoneVerified && (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
           <p className="m-0 font-semibold">Too many attempts for this number</p>
           <p className="m-0 mt-1">
-            For your security, you can request or check an OTP again in{" "}
-            <span className="font-bold tabular-nums">{formatCountdown(blockRemaining)}</span>.
+            {checkBlocked ? "You can enter an OTP again in" : "You can request a new OTP in"}{" "}
+            <span className="font-bold tabular-nums">
+              {formatCountdown(checkBlocked ? checkBlockRemaining : sendBlockRemaining)}
+            </span>
+            .{!checkBlocked && codeSent && !codeExpired && " You can still enter the OTP you already have."}
           </p>
         </div>
       )}
@@ -254,12 +265,12 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
           <button
             type="button"
             onClick={sendCode}
-            disabled={!phoneValid || sending || blocked}
+            disabled={!phoneValid || sending || sendBlocked}
             className="cursor-pointer w-full sm:w-auto h-12 px-6 rounded-full text-[15px] font-bold text-white bg-[#FF6B5E] hover:bg-[#f25a4d] shadow-[0_10px_24px_-12px_rgba(255,107,94,.9)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
           >
             {sending ? "Sending OTP…" : "Send OTP via WhatsApp"}
           </button>
-          {codeError && !blocked && <p role="alert" className="m-0 w-full text-sm text-red-600">{codeError}</p>}
+          {codeError && !sendBlocked && <p role="alert" className="m-0 w-full text-sm text-red-600">{codeError}</p>}
         </div>
       ) : (
         <div className={`rounded-xl border p-4 space-y-3 ${codeExpired ? "border-amber-300 bg-amber-50" : "border-[#E4DDF2] bg-[#FAF8FE]"}`}>
@@ -292,7 +303,7 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
             inputMode="numeric"
             autoComplete="one-time-code"
             value={otp}
-            disabled={codeExpired || verifying || blocked}
+            disabled={codeExpired || verifying || checkBlocked}
             onChange={(e) => { setOtp(e.target.value.replace(/\D/g, "").slice(0, 6)); setCodeError(null); clearFieldError("contactVerify"); }}
             placeholder="······"
             aria-label="6-digit OTP from WhatsApp"
@@ -301,7 +312,7 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
             }`}
           />
 
-          {!blocked && (codeError || errors.contactVerify) && (
+          {!checkBlocked && (codeError || errors.contactVerify) && (
             <p role="alert" className="m-0 text-sm text-red-600">{codeError ?? errors.contactVerify}</p>
           )}
 
@@ -310,7 +321,7 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
             <button
               type="button"
               onClick={verifyCode}
-              disabled={verifying || codeExpired || blocked || otp.length !== 6}
+              disabled={verifying || codeExpired || checkBlocked || otp.length !== 6}
               className="cursor-pointer h-12 px-6 rounded-full text-[15px] font-bold text-white bg-[#FF6B5E] hover:bg-[#f25a4d] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {verifying ? "Verifying…" : "Verify"}
@@ -327,8 +338,8 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
             >
               {sending
                 ? "Sending OTP…"
-                : blocked
-                  ? `Available in ${formatCountdown(blockRemaining)}`
+                : sendBlocked
+                  ? `Available in ${formatCountdown(sendBlockRemaining)}`
                   : resendRemaining > 0
                     ? `Resend OTP in ${Math.ceil(resendRemaining / 1000)}s`
                     : "Resend OTP"}

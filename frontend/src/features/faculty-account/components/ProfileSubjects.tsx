@@ -23,7 +23,7 @@ const COPY = {
 
 /** The tutor's subjects, fees and class times, each changed with its own button */
 export default function ProfileSubjects({ profile }: { profile: MyFacultyProfile }) {
-  const { save, saving } = useSaveProfile(profile);
+  const { save, saving } = useSaveProfile();
   const draft = () => draftOf(profile);
 
   return (

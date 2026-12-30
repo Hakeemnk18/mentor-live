@@ -7,7 +7,10 @@ import { CustomError } from "../../../core/errors/custom.error.js";
 import type { IListProfileChangesUseCase, IReviewProfileChangeUseCase } from "../use-cases/interfaces/profile.change.use-case.interface.js";
 import { z } from "zod";
 
-const RejectProfileChangeSchema = z.object({
+/** The version of the request the admin is looking at */
+const ApproveProfileChangeSchema = z.object({ submittedAt: z.coerce.date() });
+
+const RejectProfileChangeSchema = ApproveProfileChangeSchema.extend({
   reason: z.string().trim().min(5, "Give a short reason (at least 5 characters)").max(500),
 });
 
@@ -30,7 +33,8 @@ export class ProfileChangeController {
 
   async approve(req: Request, res: Response): Promise<void> {
     try {
-      await this._reviewUseCase.approve(String(req.params.id));
+      const { submittedAt } = ApproveProfileChangeSchema.parse(req.body);
+      await this._reviewUseCase.approve(String(req.params.id), submittedAt);
       res.status(HttpStatusCode.OK).json({ success: true, message: ResponseMessages.FACULTY_CHANGE_APPROVED });
     } catch (error) {
       handleError(res, error);
@@ -43,7 +47,7 @@ export class ProfileChangeController {
       if (!parsed.success) {
         throw new CustomError(parsed.error.issues[0]!.message, HttpStatusCode.BAD_REQUEST);
       }
-      await this._reviewUseCase.reject(String(req.params.id), parsed.data.reason);
+      await this._reviewUseCase.reject(String(req.params.id), parsed.data.reason, parsed.data.submittedAt);
       res.status(HttpStatusCode.OK).json({ success: true, message: ResponseMessages.FACULTY_CHANGE_REJECTED });
     } catch (error) {
       handleError(res, error);

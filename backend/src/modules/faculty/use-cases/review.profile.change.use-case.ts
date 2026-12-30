@@ -19,9 +19,10 @@ export class ReviewProfileChangeUseCase implements IReviewProfileChangeUseCase {
     @inject("IEmailService") private readonly _emailService: IEmailService,
   ) {}
 
-  async approve(facultyId: string): Promise<void> {
+  async approve(facultyId: string, seenAt: Date): Promise<void> {
     const faculty = await this.loadOrFail(facultyId);
     const updated = faculty.approveChange();
+    this.assertSameRequest(faculty, seenAt);
 
     // planned before anything is written, so a conflict leaves the profile untouched
     const plan = planSlotChange(
@@ -41,12 +42,20 @@ export class ReviewProfileChangeUseCase implements IReviewProfileChangeUseCase {
     await this.notify(updated, mail.subject, mail.text);
   }
 
-  async reject(facultyId: string, reason: string): Promise<void> {
+  async reject(facultyId: string, reason: string, seenAt: Date): Promise<void> {
     const faculty = await this.loadOrFail(facultyId);
     const updated = faculty.rejectChange(reason);
+    this.assertSameRequest(faculty, seenAt);
     await this._facultyRepository.save(updated);
     const mail = profileChangeRejectedEmail(updated.name, reason);
     await this.notify(updated, mail.subject, mail.text);
+  }
+
+  /** The tutor can edit a waiting request, so a decision only counts for the version on the admin's screen. */
+  private assertSameRequest(faculty: Faculty, seenAt: Date): void {
+    if (faculty.pendingChange!.submittedAt.getTime() !== seenAt.getTime()) {
+      throw new CustomError(ResponseMessages.FACULTY_CHANGE_UPDATED, HttpStatusCode.CONFLICT);
+    }
   }
 
   private async loadOrFail(facultyId: string): Promise<Faculty> {

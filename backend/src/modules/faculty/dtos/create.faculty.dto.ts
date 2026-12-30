@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ObjectIdSchema } from "../../../core/utils/object.id.validation.js";
 import { WEEKDAYS } from "../../../core/shared/type/weekday.type.js";
-import { FacultyDescriptionSchema, FacultyFeeSchema, FacultyNameSchema, FacultyQualificationsSchema } from "./faculty.rules.js";
+import { FacultyDescriptionSchema, FacultyFeeSchema, FacultyNameSchema, FacultyQualificationsSchema, WebLinkSchema } from "./faculty.rules.js";
 
 /** One class slot: a day of the week + a time of day */
 const DayTimeSchema = z.object({ day: z.enum(WEEKDAYS), time: z.coerce.date() });
@@ -120,7 +120,7 @@ export const facultyRules = (
 
 /** Admin create: the demo class video is required. */
 export const CreateFacultySchema = CreateFacultyBase.extend({
-  demoClass: z.string().trim().url(),
+  demoClass: WebLinkSchema,
 }).superRefine(facultyRules);
 
 /** Profile fields a tutor may send (no featured flag: that is admin only). Demo class is not part of it. */

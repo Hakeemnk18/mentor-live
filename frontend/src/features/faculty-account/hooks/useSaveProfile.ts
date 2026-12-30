@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { updateMyFacultyProfile, type MyFacultyProfile } from "../../../api/faculty.api";
+import { updateMyFacultyProfile } from "../../../api/faculty.api";
 import { handleApiError } from "../../../shared/utils/handle.api.error";
 import type { ImagePayload } from "../../../shared/types/faculty.types";
 import { timeStringToISOSlot } from "../../faculty-form/utils/schedule.utils";
-import { draftOf, type ProfileDraft } from "../utils/profile.data";
+import type { ProfileDraft } from "../utils/profile.data";
 
 export type ProfileDetails = {
   qualifications: string[];
@@ -15,29 +15,25 @@ export type ProfileDetails = {
   image?: ImagePayload;
 };
 
-/** Saves one change to the tutor's profile. Everything not changed is sent as it is now. */
-export const useSaveProfile = (profile: MyFacultyProfile) => {
+/** Saves one part of the tutor's profile. The other part is not sent, so it cannot change or block the save. */
+export const useSaveProfile = () => {
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
 
-  const save = async (change: { draft?: ProfileDraft; details?: ProfileDetails }) => {
-    const draft = change.draft ?? draftOf(profile);
-    const details = change.details ?? {
-      qualifications: profile.qualifications,
-      description: profile.description,
-      demoClass: profile.demoClass,
-    };
+  const save = async ({ draft, details }: { draft: ProfileDraft; details?: never } | { details: ProfileDetails; draft?: never }) => {
     try {
       setSaving(true);
       const message = await updateMyFacultyProfile({
         ...details,
-        subjects: draft.subjects,
-        subjectSlots: draft.subjects.map(({ variantId }) => ({
-          variantId,
-          times: draft.slots
-            .filter((s) => s.variantId === variantId)
-            .map((s) => ({ day: s.day, ...timeStringToISOSlot(s.time) })),
-        })),
+        ...(draft && {
+          subjects: draft.subjects,
+          subjectSlots: draft.subjects.map(({ variantId }) => ({
+            variantId,
+            times: draft.slots
+              .filter((s) => s.variantId === variantId)
+              .map((s) => ({ day: s.day, ...timeStringToISOSlot(s.time) })),
+          })),
+        }),
       });
       toast.success(message);
       // the next change starts from what the server has now

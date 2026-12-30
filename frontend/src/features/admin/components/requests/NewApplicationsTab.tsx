@@ -4,6 +4,7 @@ import Pagination from "../../../../shared/components/Pagination";
 import { AdminTable } from "../AdminTable";
 import type { Column } from "../AdminTable";
 import ConfirmModal from "../ConfirmModal";
+import ApplicationReviewModal from "./ApplicationReviewModal";
 import { AdminBadge, AdminButton, AdminField, AdminModal, adminInputCls } from "../ui";
 import { approveFacultyRequest, getFacultyRequests, rejectFacultyRequest } from "../../../../api/faculty.api";
 import { handleApiError } from "../../../../shared/utils/handle.api.error";
@@ -30,6 +31,7 @@ export default function NewApplicationsTab() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
+  const [reviewRow, setReviewRow] = useState<FacultyRequestRow | null>(null);
   const [approveRow, setApproveRow] = useState<FacultyRequestRow | null>(null);
   const [rejectRow, setRejectRow] = useState<FacultyRequestRow | null>(null);
   const [rejectReason, setRejectReason] = useState("");
@@ -172,18 +174,8 @@ export default function NewApplicationsTab() {
       render: (r) =>
         r.status !== "pending" ? null : (
           <div className="flex gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
-            <AdminButton size="sm" variant="success" onClick={() => setApproveRow(r)}>
-              Accept
-            </AdminButton>
-            <AdminButton
-              size="sm"
-              variant="danger"
-              onClick={() => {
-                setRejectRow(r);
-                setRejectReason("");
-              }}
-            >
-              Reject
+            <AdminButton size="sm" onClick={() => setReviewRow(r)}>
+              Review
             </AdminButton>
           </div>
         ),
@@ -196,6 +188,22 @@ export default function NewApplicationsTab() {
       <AdminTable loading={loading} data={rows} columns={columns} getRowId={(row) => row.id} />
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+
+      {reviewRow && (
+        <ApplicationReviewModal
+          request={reviewRow}
+          onClose={() => setReviewRow(null)}
+          onAccept={() => {
+            setApproveRow(reviewRow);
+            setReviewRow(null);
+          }}
+          onReject={() => {
+            setRejectRow(reviewRow);
+            setRejectReason("");
+            setReviewRow(null);
+          }}
+        />
+      )}
 
       <ConfirmModal
         open={!!approveRow}

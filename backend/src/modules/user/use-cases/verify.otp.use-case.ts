@@ -48,6 +48,14 @@ export class VerifyOtpUseCase implements IVerifyOtpUseCase {
       );
     }
     
+    // checked before comparing, so a blocked code cannot be guessed any further
+    if (verification.attempts >= VerifyOtpUseCase.MAX_ATTEMPTS) {
+      throw new CustomError(
+        ResponseMessages.OTP_MAX_ATTEMPTS_REACHED,
+        HttpStatusCode.BAD_REQUEST
+      );
+    }
+
     const isMatch = await bcrypt.compare(otp!, verification.otpHash);
 
     if (!isMatch) {

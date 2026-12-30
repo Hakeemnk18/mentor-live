@@ -58,7 +58,7 @@ export class SubmitFacultyDraftUseCase {
   async submitPublic(phoneNumber: string): Promise<string> {
     const verification = await this._phoneVerificationRepo.findByPhoneNumber(phoneNumber);
     if (!hasRecentPhoneProof(verification)) {
-      throw new CustomError(ResponseMessages.PHONE_PROOF_EXPIRED, HttpStatusCode.UNAUTHORIZED);
+      throw new CustomError(ResponseMessages.PHONE_PROOF_EXPIRED, HttpStatusCode.FORBIDDEN);
     }
 
     const record = await this._facultyRepository.findDraftRecordByPhone(phoneNumber);
@@ -164,7 +164,9 @@ export class SubmitFacultyDraftUseCase {
     if (status.submittedAt) set.submittedAt = status.submittedAt;
 
     try {
-      await this._facultyRepository.updateRecordFields(id, set, ["draftData"]);
+      // a pending request keeps its form values: if admin rejects it, the tutor corrects them instead of
+      // typing everything again. They are cleared on approval.
+      await this._facultyRepository.updateRecordFields(id, set, status.status === "approved" ? ["draftData"] : []);
     } catch (error) {
       throwIfDuplicateContact(error);
       throw error;

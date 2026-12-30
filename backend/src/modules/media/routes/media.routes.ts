@@ -3,7 +3,7 @@ import {container} from '../../../di/container.js'
 import { MediaController } from "../controller/media.controller.js";
 import { Authenticate } from "../../../infrastructure/middileware/auth.middleware.js";
 import { authorizeRoles } from "../../../infrastructure/middileware/role.middleware.js";
-import { facultyApplicationLimiter } from "../../../config/rate.limit.js";
+import { facultyDraftLimiter } from "../../../config/rate.limit.js";
 
 const router = Router();
 
@@ -18,7 +18,7 @@ router.get("/cloudinary/signature",
  );
 
 // Photo upload for the public faculty sign-up form (no login). Needs a recently verified phone.
-router.post("/application/signature", facultyApplicationLimiter,
+router.post("/application/signature", facultyDraftLimiter,
     (req, res) => mediaController.ApplicationUploadSignature(req, res)
 );
 

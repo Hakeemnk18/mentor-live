@@ -12,7 +12,7 @@ type Errors = { qualifications?: string; description?: string; demoClass?: strin
 
 /** About, qualifications, photo and demo class. These go live at once. */
 export default function EditDetailsModal({ profile, onClose }: { profile: MyFacultyProfile; onClose: () => void }) {
-  const { save, saving } = useSaveProfile(profile);
+  const { save, saving } = useSaveProfile();
   const [qualifications, setQualifications] = useState(() => profile.qualifications.join(", "));
   const [description, setDescription] = useState(profile.description);
   const [demoClass, setDemoClass] = useState(profile.demoClass);

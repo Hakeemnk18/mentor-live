@@ -16,7 +16,7 @@ export default function ProfileChangeReviewModal({
 }: {
   request: ProfileChangeRequest;
   onClose: () => void;
-  /** after a decision was saved */
+  /** after a decision was saved, or when the list is out of date */
   onDone: () => void;
 }) {
   const [rejecting, setRejecting] = useState(false);
@@ -31,19 +31,21 @@ export default function ProfileChangeReviewModal({
       onDone();
     } catch (err) {
       handleApiError(err);
+      // the request or the timetable changed meanwhile: go back to a fresh list
+      if ((err as { response?: { status?: number } }).response?.status === 409) onDone();
     } finally {
       setBusy(false);
     }
   };
 
-  const approve = () => decide(() => approveProfileChange(request.facultyId), `${request.name}'s changes are live`);
+  const approve = () => decide(() => approveProfileChange(request.facultyId, request.submittedAt), `${request.name}'s changes are live`);
 
   const reject = () => {
     if (reason.trim().length < 5) {
       toast.error("Please write a reason (at least 5 characters)");
       return;
     }
-    decide(() => rejectProfileChange(request.facultyId, reason.trim()), `${request.name}'s changes were rejected`);
+    decide(() => rejectProfileChange(request.facultyId, request.submittedAt, reason.trim()), `${request.name}'s changes were rejected`);
   };
 
   return (

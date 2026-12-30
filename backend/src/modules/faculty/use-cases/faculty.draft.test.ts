@@ -25,7 +25,7 @@ const completeData = () => ({
   qualifications: ["MSc Maths"],
   description: "Teaches maths to school students for ten years.",
   demoClass: "",
-  image: { url: "https://img.example.com/a.jpg", publicId: "tutors/a" },
+  image: { url: "https://res.cloudinary.com/demo/a.jpg", publicId: "tutors/a" },
   subjects: [{ variantId: VARIANT_ID, price: 500 }],
   subjectSlots: [{ variantId: VARIANT_ID, times: [{ day: "mon", time: "2000-01-01T10:00:00.000Z" }] }],
 });
@@ -43,6 +43,7 @@ function fakes(opts: { verification?: unknown; record?: any; bookings?: boolean 
       calls.updated.push({ id, set, unset });
     },
     findOtherLiveByName: async () => null,
+    findRecordsWithContact: async () => [],
   };
   const phoneRepo: any = {
     findByPhoneNumber: async () => (opts.verification === undefined ? freshVerification() : opts.verification),
@@ -121,7 +122,7 @@ test("submit makes the record pending, rebuilds class times on the same record",
   assert.equal(calls.updated.length, 1);
   assert.equal(calls.updated[0].id, FACULTY_ID);
   assert.equal(calls.updated[0].set.status, "pending");
-  assert.deepEqual(calls.updated[0].unset, ["draftData"]);
+  assert.deepEqual(calls.updated[0].unset, [], "the form is kept in case the request is rejected");
   assert.deepEqual(calls.deleted, [FACULTY_ID]);
   assert.equal(calls.slots.length, 1);
   assert.equal(calls.slots[0].facultyId, FACULTY_ID);
@@ -156,4 +157,12 @@ test("a phone-only draft takes its email on the first save", async () => {
   await save.savePublic({ phoneNumber: PHONE, contactEmail: EMAIL, step: 1, data: { name: "A" } });
   assert.equal(calls.updated[0].set.contactEmail, EMAIL);
   assert.equal(calls.created.length, 0);
+});
+
+test("verifying a number never changes the email of a pending or approved record", async () => {
+  for (const status of ["pending", "approved"]) {
+    const { save, calls } = fakes({ record: { id: FACULTY_ID, status, contactEmail: EMAIL, contactPhone: PHONE } });
+    await save.ensurePublicDraft(PHONE, "someone.else@example.com");
+    assert.equal(calls.updated.length, 0, status);
+  }
 });

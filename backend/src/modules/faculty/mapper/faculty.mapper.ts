@@ -44,8 +44,9 @@ export class FacultyMapper {
       description: facultyModelData.description,
       demoClass: facultyModelData.demoClass,
       image: {
-        url: facultyModelData.image.url,
-        publicId: facultyModelData.image.publicId,
+        // a draft may not have a photo yet
+        url: facultyModelData.image?.url ?? "",
+        publicId: facultyModelData.image?.publicId ?? "",
       },
       subjectOffering: (facultyModelData.subjectOffering ?? []).map(
         (so: any) => ({

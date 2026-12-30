@@ -28,6 +28,19 @@ export class UpdateMyFacultyUseCase implements IUpdateMyFacultyUseCase {
   async execute(userId: string, dto: MyFacultyUpdateDto): Promise<{ needsApproval: boolean }> {
     const faculty = await loadMyFaculty(this._userRepository, this._facultyRepository, userId);
 
+    const updated = new Faculty({
+      ...faculty,
+      qualifications: dto.qualifications ?? faculty.qualifications,
+      description: dto.description ?? faculty.description,
+      demoClass: dto.demoClass ?? faculty.demoClass,
+      image: dto.image ?? faculty.image,
+    });
+    // only text, photo or video: a waiting request stays as it is
+    if (!dto.subjects || !dto.subjectSlots) {
+      await this._facultyRepository.save(updated);
+      return { needsApproval: false };
+    }
+
     const change = buildProfileChange({
       offering: faculty.subjectOffering,
       liveSlots: await this._slotRepository.findAllByFaculty(faculty.id!),
@@ -40,15 +53,7 @@ export class UpdateMyFacultyUseCase implements IUpdateMyFacultyUseCase {
     const previous = faculty.pendingChange;
     const submittedAt = change && previous && sameChange(change, previous) ? previous.submittedAt : new Date();
 
-    const updated = new Faculty({
-      ...faculty,
-      qualifications: dto.qualifications,
-      description: dto.description,
-      demoClass: dto.demoClass,
-      image: dto.image ?? faculty.image,
-    }).requestChange(change && { ...change, submittedAt });
-
-    await this._facultyRepository.save(updated);
+    await this._facultyRepository.save(updated.requestChange(change && { ...change, submittedAt }));
     return { needsApproval: !!change };
   }
 

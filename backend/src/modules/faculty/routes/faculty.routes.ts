@@ -7,6 +7,7 @@ import { FacultyApplicationController } from "../controller/faculty.application.
 import { FacultyDraftController } from "../controller/faculty.draft.controller.js";
 import {
   facultyApplicationLimiter,
+  facultyDraftLimiter,
   facultyLoginLimiter, passwordLinkIpLimiter, passwordLinkEmailLimiter, passwordLinkCheckLimiter,
   otpSendLimiter,
   otpVerifyLimiter,
@@ -35,20 +36,20 @@ router.post('/applications/code/verify', facultyApplicationLimiter, otpVerifyLim
   (req, res) => applicationController.verifyCode(req, res)
 )
 
-router.post('/applications', facultyApplicationLimiter,
+router.post('/applications', facultyDraftLimiter,
   (req, res) => applicationController.submit(req, res)
 )
 
 // public draft: resume after OTP (GET), save (PUT), submit (POST). Found by the verified phone.
-router.get('/applications/draft', facultyApplicationLimiter,
+router.get('/applications/draft', facultyDraftLimiter,
   (req, res) => applicationController.loadDraft(req, res)
 )
 
-router.put('/applications/draft', facultyApplicationLimiter,
+router.put('/applications/draft', facultyDraftLimiter,
   (req, res) => applicationController.saveDraft(req, res)
 )
 
-router.post('/applications/draft/submit', facultyApplicationLimiter,
+router.post('/applications/draft/submit', facultyDraftLimiter,
   (req, res) => applicationController.submitDraft(req, res)
 )
 

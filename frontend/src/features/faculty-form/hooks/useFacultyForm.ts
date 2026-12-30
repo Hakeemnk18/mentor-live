@@ -747,6 +747,8 @@ export function useFacultyForm({
     }
 
     if (mode === "create") {
+      // kept with a public request, so a rejected one opens again with everything filled in
+      if (options.verifyPhone) payload.formState = snapshotFormState(finalImage);
       payload.subjectSlots = buildSubjectSlots(allSelected);
       if (options.chapters) payload.chapterSlots = chapterSlots.map((c) => ({ chapter: c.chapter }));
     } else {
@@ -765,13 +767,14 @@ export function useFacultyForm({
   /* ================================================================ */
 
   /** The form's own state, so a draft can be reopened exactly where it was left. */
-  const snapshotFormState = () => ({
+  const snapshotFormState = (image: ImagePayload | null) => ({
     name,
     qualifications,
     description,
     demoClass,
     isFeatured,
-    imagePayload,
+    // passed in: a photo uploaded in this same save is not in the state yet
+    imagePayload: image,
     blocks,
     timeRows,
     sameSchedule,
@@ -832,7 +835,7 @@ export function useFacultyForm({
       subjects: subjectGroups.flatMap((g) => g.selected.map((variantId) => ({ variantId, price: g.prices[variantId] ?? 0 }))),
       ...(finalImage ? { image: finalImage } : {}),
       ...(options.chapters ? { chapterSlots: chapterSlots.map((c) => ({ chapter: c.chapter })) } : {}),
-      formState: snapshotFormState(),
+      formState: snapshotFormState(finalImage),
     };
   };
 
@@ -888,9 +891,11 @@ export function useFacultyForm({
       return "Continuing your saved application";
     }
     if (load.status === "rejected") {
-      // the reason is shown on the contact step; the email is pre-filled and can be changed if it is free
+      // the reason is shown on the contact step; the earlier answers are filled in to be corrected
       if (load.contactEmail) setContactEmail(load.contactEmail);
-      return null;
+      if (!load.data) return null;
+      applyDraft(load);
+      return "Your earlier answers are filled in";
     }
     setPhoneVerified(false);
     setErrors((prev) => ({ ...prev, contactPhone: "This mobile number already has a request. Contact us if you need help." }));

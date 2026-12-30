@@ -41,9 +41,10 @@ export class EditFacultyUseCase implements IEditFacultyUseCase {
     const normalizedName = dto.name.trim();
 
     if (normalizedName !== faculty.name) {
-      const existing = await this._facultyRepository.findByName(normalizedName);
+      // drafts and rejected requests do not count, same as when a request is submitted
+      const existing = await this._facultyRepository.findOtherLiveByName(normalizedName, id);
 
-      if (existing && !existing.isDeleted && existing.id !== faculty.id) {
+      if (existing) {
         throw new CustomError(
           ResponseMessages.FACULTY_ALREADY_EXISTS,
           HttpStatusCode.BAD_REQUEST,

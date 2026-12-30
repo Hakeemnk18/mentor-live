@@ -24,7 +24,7 @@ export const bookingLimiter = rateLimit({
 });
 
 /**
- * Public faculty sign-up (code requests, code check and submit). Per device/IP.
+ * Public faculty sign-up codes (request and check). Per device/IP.
  * Override with FACULTY_APPLICATION_RATE_LIMIT_MAX / FACULTY_APPLICATION_RATE_LIMIT_WINDOW_MS.
  */
 export const facultyApplicationLimiter = rateLimit({
@@ -38,9 +38,24 @@ export const facultyApplicationLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-/** Key by the phone number in the request, so one number cannot be spammed from many devices. */
+/**
+ * Loading, saving and submitting the sign-up form, and its photo upload. Every "Next" is a save, so
+ * this is higher than the limit on codes. These routes also need the token given after the OTP.
+ */
+export const facultyDraftLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: Number(process.env.FACULTY_DRAFT_RATE_LIMIT_MAX) || 120,
+  message: { success: false, message: "Too many saves from this device. Please try again later." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+/**
+ * Key by the phone number in the request, so one number cannot be spammed from many devices.
+ * Only the digits count: added spaces are trimmed later and must not give a new limit.
+ */
 const byPhoneNumber = (req: { body?: { phoneNumber?: unknown } }) =>
-  `phone:${String(req.body?.phoneNumber ?? "")}`;
+  `phone:${String(req.body?.phoneNumber ?? "").replace(/\D/g, "")}`;
 
 /**
  * Sending a sign-up code to one number. 5 per number per hour.

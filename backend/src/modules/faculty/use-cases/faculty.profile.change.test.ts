@@ -80,6 +80,10 @@ const makeStore = (slots = [makeSlot(MATHS, "mon", "17:00"), makeSlot(PHYSICS, "
     log,
     save: (dto: unknown) => update.execute(login.id!, MyFacultyUpdateSchema.parse(dto)),
     review: new ReviewProfileChangeUseCase(faculties, slotRepo, email),
+    /** what the admin has on screen */
+    get seenAt() {
+      return current.pendingChange?.submittedAt ?? new Date();
+    },
     get current() {
       return current;
     },
@@ -139,7 +143,7 @@ test("approval makes the change live: fees, subjects and slots", async () => {
   await store.save(
     body({ [MATHS]: { price: 350, times: [["wed", "09:00"]] }, [CHEMISTRY]: { price: 500, times: [["fri", "10:00"]] } }),
   );
-  await store.review.approve(store.current.id!);
+  await store.review.approve(store.current.id!, store.seenAt);
   assert.deepEqual(store.current.subjectOffering, [
     { variantId: MATHS, price: 350 },
     { variantId: CHEMISTRY, price: 500 },
@@ -166,7 +170,7 @@ test("approval is refused if a student booked after the request was sent", async
   const store = makeStore();
   await store.save(body({ [MATHS]: { price: 300, times: [["wed", "09:00"]] }, [PHYSICS]: physics }));
   store.slots[0]!.pool.push({ id: id() });
-  await assert.rejects(() => store.review.approve(store.current.id!), /students in it/);
+  await assert.rejects(() => store.review.approve(store.current.id!, store.seenAt), /students in it/);
   assert.notEqual(store.current.pendingChange, null, "the request stays in the queue");
   assert.equal(store.log.retired.length + store.log.created.length, 0);
 });
@@ -197,7 +201,7 @@ test("classes of one subject must be an hour apart, and every new subject needs 
 test("rejection keeps the live profile and emails the reason", async () => {
   const store = makeStore();
   await store.save(body({ [MATHS]: { ...maths, price: 900 }, [PHYSICS]: physics }));
-  await store.review.reject(store.current.id!, "Fee too high for this syllabus");
+  await store.review.reject(store.current.id!, "Fee too high for this syllabus", store.seenAt);
   assert.equal(store.current.subjectOffering[0]!.price, 300);
   assert.equal(store.current.pendingChange, null);
   assert.equal(store.current.changeRejectionReason, "Fee too high for this syllabus");
@@ -206,7 +210,7 @@ test("rejection keeps the live profile and emails the reason", async () => {
 
 test("reviewing with nothing pending is refused", async () => {
   const store = makeStore();
-  await assert.rejects(() => store.review.approve(store.current.id!), /no change waiting/);
+  await assert.rejects(() => store.review.approve(store.current.id!, store.seenAt), /no change waiting/);
 });
 
 test("the tutor body schema rejects a bad fee and a repeated subject", () => {
@@ -214,4 +218,32 @@ test("the tutor body schema rejects a bad fee and a repeated subject", () => {
   const twice = body({ [MATHS]: maths });
   twice.subjects.push(twice.subjects[0]!);
   assert.throws(() => MyFacultyUpdateSchema.parse(twice), /listed twice/);
+});
+
+test("a decision is refused when the tutor changed the request after the admin opened it", async () => {
+  const store = makeStore();
+  await store.save(body({ [MATHS]: { ...maths, price: 350 }, [PHYSICS]: physics }));
+  const seenAt = new Date(store.seenAt.getTime() - 1000);
+  await assert.rejects(() => store.review.approve(store.current.id!, seenAt), /review it again/);
+  await assert.rejects(() => store.review.reject(store.current.id!, "Fee too high", seenAt), /review it again/);
+  assert.equal(store.current.subjectOffering[0]!.price, 300);
+  assert.notEqual(store.current.pendingChange, null);
+});
+
+test("saving only text keeps the waiting request, and saving only subjects keeps the text", async () => {
+  const store = makeStore();
+  const { subjects, subjectSlots } = body({ [MATHS]: { ...maths, price: 350 }, [PHYSICS]: physics });
+  await store.save({ subjects, subjectSlots });
+  assert.equal(store.current.description, "Teaches maths for SSLC students.");
+  const waiting = store.current.pendingChange;
+  await store.save({ description: "A new text about the tutor.", qualifications: ["B.Ed"], demoClass: "" });
+  assert.equal(store.current.description, "A new text about the tutor.");
+  assert.deepEqual(store.current.pendingChange, waiting);
+});
+
+test("the tutor body schema refuses script links, outside photos and subjects without times", () => {
+  const { subjects } = body({ [MATHS]: maths });
+  assert.throws(() => MyFacultyUpdateSchema.parse({ demoClass: "javascript:alert(1)" }));
+  assert.throws(() => MyFacultyUpdateSchema.parse({ image: { url: "https://evil.example/x.jpg", publicId: "x" } }));
+  assert.throws(() => MyFacultyUpdateSchema.parse({ subjects }), /together/);
 });

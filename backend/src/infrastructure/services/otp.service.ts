@@ -1,4 +1,5 @@
 // infrastructure/services/otp.service.ts
+import { randomInt } from "node:crypto";
 import bcrypt from "bcrypt";
 import { injectable } from "tsyringe";
 import { IOtpService } from "../../core/ports/otp.service.interface.js";
@@ -7,7 +8,7 @@ import { twilioClient } from "../../config/twilio.js";
 @injectable()
 export class OtpService implements IOtpService {
   async generateOtp() {
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = randomInt(100000, 1000000).toString();
     const hashedOtp = await bcrypt.hash(otp, 10);
 
     return { otp, hashedOtp };

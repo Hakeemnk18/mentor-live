@@ -85,6 +85,21 @@ export const FacultyQualificationsSchema = z.array(z.string().trim()).superRefin
 export const FacultyDescriptionSchema = z.string().trim().superRefine(rule(descriptionProblem));
 export const FacultyFeeSchema = z.number().superRefine(rule(feeProblem));
 
+/** A link shown on the public site. Only web links: "javascript:" also counts as a URL. */
+export const WebLinkSchema = z
+  .string()
+  .trim()
+  .max(300)
+  .url()
+  .regex(/^https?:\/\//i, "Enter a link that starts with https://");
+
+/** A photo sent by a tutor must be one that was uploaded through our form. */
+export const UploadedPhotoUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .regex(/^https:\/\/res\.cloudinary\.com\//, "Upload the photo again");
+
 /** Draft rules: anything may be missing or unfinished, but a filled value must not be wrong. */
 export const DraftNameSchema = z.string().trim().superRefine(rule(nameWrong));
 export const DraftQualificationsSchema = z.array(z.string().trim()).superRefine(rule(qualificationsWrong));

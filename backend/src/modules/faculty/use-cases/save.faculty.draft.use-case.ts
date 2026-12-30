@@ -61,7 +61,8 @@ export class SaveFacultyDraftUseCase {
   /**
    * Called when a number passes the OTP. Creates a draft holding the phone and the contact email,
    * so the admin sees both as soon as the number is verified. If the phone already has a record,
-   * a new email replaces the old one, as long as the new email is free.
+   * a new email replaces the old one, as long as the new email is free. A pending or approved record
+   * is never changed from here: its email is where the login link goes.
    */
   async ensurePublicDraft(phoneNumber: string, contactEmail?: string): Promise<void> {
     const email = normalizeEmail(contactEmail);
@@ -69,7 +70,8 @@ export class SaveFacultyDraftUseCase {
     await this.assertContactAvailable({ phone: phoneNumber, email, ownId: existing?.id ?? null });
 
     if (existing) {
-      if (email && email !== existing.contactEmail) {
+      const editable = existing.status === "draft" || existing.status === "rejected";
+      if (editable && email && email !== existing.contactEmail) {
         await this._facultyRepository.updateRecordFields(existing.id, { contactEmail: email });
       }
       return;
@@ -95,7 +97,7 @@ export class SaveFacultyDraftUseCase {
   async savePublic(input: SaveInput & { phoneNumber: string; contactEmail?: string | undefined }): Promise<string> {
     const verification = await this._phoneVerificationRepo.findByPhoneNumber(input.phoneNumber);
     if (!hasRecentPhoneProof(verification)) {
-      throw new CustomError(ResponseMessages.PHONE_PROOF_EXPIRED, HttpStatusCode.UNAUTHORIZED);
+      throw new CustomError(ResponseMessages.PHONE_PROOF_EXPIRED, HttpStatusCode.FORBIDDEN);
     }
 
     const existing = await this._facultyRepository.findDraftRecordByPhone(input.phoneNumber);

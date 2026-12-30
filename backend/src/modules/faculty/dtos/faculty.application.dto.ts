@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { VerifyOtpSchema } from "../../user/dtos/otp.dto.js";
+import { UploadedPhotoUrlSchema, WebLinkSchema } from "./faculty.rules.js";
 import { FacultyProfileBase, facultyRules } from "./create.faculty.dto.js";
 
 /** Phone in E.164 format (+91…), the same rule the existing OTP uses. */
@@ -11,7 +12,8 @@ const PhoneSchema = VerifyOtpSchema.shape.phoneNumber.regex(
 /** Public sign-up form. Admin-only fields (featured, status) are not in the schema, so they are dropped. */
 export const FacultyApplicationSchema = FacultyProfileBase.extend({
   /** Not asked on the public form. Empty string when not sent; admin adds the link later. */
-  demoClass: z.string().trim().url().or(z.literal("")).default(""),
+  demoClass: WebLinkSchema.or(z.literal("")).default(""),
+  image: z.object({ url: UploadedPhotoUrlSchema, publicId: z.string().trim().min(1).max(200) }),
   contactEmail: z.string().trim().toLowerCase().email("Enter a valid email address").max(100),
   contactPhone: PhoneSchema,
 }).superRefine(facultyRules);

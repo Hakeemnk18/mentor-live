@@ -92,7 +92,7 @@ export class FacultyRepository implements IFacultyRepository {
     const foundDocument = await FacultyModel.findOne({
       name,
       isDeleted: false,
-      status: { $ne: "rejected" },
+      status: { $nin: ["rejected", "draft"] },
     }).lean();
     return FacultyMapper.toDomain(foundDocument);
   }
@@ -182,7 +182,9 @@ export class FacultyRepository implements IFacultyRepository {
       );
     }
 
-    const persistenceData = FacultyMapper.toPersistence(facultyEntity);
+    // Chapter slots have their own atomic updates. Writing them here would undo a student who joined
+    // a pool in the meantime, and give every slot a new id.
+    const { chapterSlots: _chapterSlots, ...persistenceData } = FacultyMapper.toPersistence(facultyEntity);
 
     const updatedDocument = await FacultyModel.findByIdAndUpdate(
       facultyEntity.id,
@@ -1023,11 +1025,14 @@ export class FacultyRepository implements IFacultyRepository {
     const filter = { status: { $in: ["draft", "pending", "rejected"] } };
 
     const [documents, total] = await Promise.all([
-      FacultyModel.find(filter)
-        .sort({ createdAt: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean(),
+      // requests waiting for a decision come first, so drafts never push them to a later page
+      FacultyModel.aggregate([
+        { $match: filter },
+        { $addFields: { waiting: { $eq: ["$status", "pending"] } } },
+        { $sort: { waiting: -1, createdAt: -1, _id: -1 } },
+        { $skip: (page - 1) * limit },
+        { $limit: limit },
+      ]),
       FacultyModel.countDocuments(filter),
     ]);
 

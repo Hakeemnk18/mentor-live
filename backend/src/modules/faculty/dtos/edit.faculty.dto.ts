@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ObjectIdSchema } from "../../../core/utils/object.id.validation.js";
 import { WEEKDAYS } from "../../../core/shared/type/weekday.type.js";
-import { FacultyDescriptionSchema, FacultyFeeSchema, FacultyNameSchema, FacultyQualificationsSchema } from "./faculty.rules.js";
+import { FacultyDescriptionSchema, FacultyFeeSchema, FacultyNameSchema, FacultyQualificationsSchema, WebLinkSchema } from "./faculty.rules.js";
 
 /** One class slot: a day of the week + a time of day */
 const DayTimeSchema = z.object({ day: z.enum(WEEKDAYS), time: z.coerce.date() });
@@ -30,7 +30,7 @@ export const EditFacultySchema = z
 
     description: FacultyDescriptionSchema,
 
-    demoClass: z.string().url(),
+    demoClass: WebLinkSchema,
 
     image: z.object({
       url: z.string().trim().min(1, "Icon URL is required"),

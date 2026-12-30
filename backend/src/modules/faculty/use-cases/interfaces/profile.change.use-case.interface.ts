@@ -28,6 +28,7 @@ export interface IListProfileChangesUseCase {
 }
 
 export interface IReviewProfileChangeUseCase {
-  approve(facultyId: string): Promise<void>;
-  reject(facultyId: string, reason: string): Promise<void>;
+  /** `seenAt` = submittedAt of the request the admin looked at. Refused when the tutor changed it since. */
+  approve(facultyId: string, seenAt: Date): Promise<void>;
+  reject(facultyId: string, reason: string, seenAt: Date): Promise<void>;
 }

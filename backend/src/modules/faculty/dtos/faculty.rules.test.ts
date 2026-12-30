@@ -12,7 +12,7 @@ const valid = {
   qualifications: ["MSc Maths", "B.Ed"],
   description: "Teaches maths to school students.",
   demoClass: "https://youtu.be/abc",
-  image: { url: "https://img/x.png", publicId: "x" },
+  image: { url: "https://res.cloudinary.com/demo/a.jpg", publicId: "x" },
   subjects: [{ variantId: VARIANT, price: 500 }],
   subjectSlots: [{ variantId: VARIANT, times: [{ day: "mon", time: "2026-01-01T10:00:00.000Z" }] }],
   contactEmail: "a@b.com",

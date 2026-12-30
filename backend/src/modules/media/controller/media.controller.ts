@@ -7,10 +7,8 @@ import { ResponseMessages } from "../../../core/constants/response.message.js";
 import { handleError } from "../../../core/errors/custom.error.js";
 import type { IPhoneVerificationRepository } from "../../phone-verification/repository/phone.verification.repository.interface.js";
 import { FacultyPhoneSchema } from "../../faculty/dtos/faculty.application.dto.js";
+import { hasRecentPhoneProof } from "../../faculty/utils/phone.proof.js";
 import { hasSignupSession } from "../../faculty/utils/signup.session.js";
-
-/** How long a passed phone code keeps the right to upload a photo. */
-const APPLICATION_PHOTO_WINDOW_MS = 30 * 60 * 1000;
 
 @injectable()
 export class MediaController implements IMediaController{
@@ -24,17 +22,14 @@ export class MediaController implements IMediaController{
 
   /**
    * Photo upload for the public faculty sign-up form (no login). Only issued to a phone that
-   * passed the code check within the last 30 minutes.
+   * can still save the form (see hasRecentPhoneProof).
    */
   async ApplicationUploadSignature(req: Request, res: Response): Promise<void> {
     try {
       const { phoneNumber } = FacultyPhoneSchema.parse(req.body);
 
       const verification = await this._phoneVerificationRepo.findByPhoneNumber(phoneNumber);
-      const recentlyVerified =
-        !!verification?.verifiedAt &&
-        Date.now() - verification.verifiedAt.getTime() < APPLICATION_PHOTO_WINDOW_MS;
-      if (!verification?.isVerified || !recentlyVerified || !hasSignupSession(req, phoneNumber)) {
+      if (!hasRecentPhoneProof(verification) || !hasSignupSession(req, phoneNumber)) {
         res.status(HttpStatusCode.FORBIDDEN).json({
           success: false,
           message: ResponseMessages.PHONE_NOT_VERIFIED,

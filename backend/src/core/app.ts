@@ -22,6 +22,8 @@ app.use(cors({
       }
     },
     credentials: true,
+    // lets the website read how long a rate limit still lasts (the same for every device)
+    exposedHeaders: ["RateLimit-Reset"],
   }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

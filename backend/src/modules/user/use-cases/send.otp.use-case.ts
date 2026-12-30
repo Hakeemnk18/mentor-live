@@ -7,7 +7,6 @@ import type { VerifyOtpRequestDto } from "../dtos/otp.dto.js";
 import { CustomError } from "../../../core/errors/custom.error.js";
 import { ResponseMessages } from "../../../core/constants/response.message.js";
 import { HttpStatusCode } from "../../../core/constants/http.status.codes.js";
-const MAX_ATTEMPTS = Number(process.env.MAX_ATTEMPTS ?? 5);
 
 @injectable()
 export class SendOtpUseCase implements ISendOtpUseCase {
@@ -41,12 +40,8 @@ export class SendOtpUseCase implements ISendOtpUseCase {
       verification = await this._phoneVerificationRepo.create(verification);
     }
 
-    if (verification.attempts >= MAX_ATTEMPTS) {
-      throw new CustomError(
-        ResponseMessages.OTP_MAX_ATTEMPTS_REACHED,
-        HttpStatusCode.BAD_REQUEST
-      );
-    }
+    // Too many wrong tries block the old code, not the number: a new code starts a new count.
+    // How often a code can be sent is limited in the routes.
 
     const { otp, hashedOtp } = await this._otpService.generateOtp();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); 

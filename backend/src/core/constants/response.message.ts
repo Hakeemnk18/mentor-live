@@ -157,6 +157,7 @@ export const ResponseMessages = {
   SET_PASSWORD_LINK_INVALID: "This link is invalid or has expired. Please ask us for a new one.",
   PASSWORD_SET_SUCCESS: "Password saved. You can now log in.",
   FACULTY_LOGIN_INVALID: "Email or password is incorrect.",
+  FACULTY_CHANGE_UPDATED: "The tutor changed this request after you opened it. Please review it again.",
   FACULTY_NO_PENDING_CHANGE: "There is no change waiting for review.",
   FACULTY_PROFILE_SAVED: "Profile saved",
   FACULTY_CHANGE_SENT: "Saved. Your subject, fee and time changes are waiting for admin approval.",

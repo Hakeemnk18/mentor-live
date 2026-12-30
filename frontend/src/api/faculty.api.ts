@@ -93,7 +93,7 @@ export const submitFacultyApplication = async (
   return res.data;
 };
 
-/** A saved draft as the server returns it. `data` is null when the record is no longer a draft. */
+/** A saved form as the server returns it. `data` is null when the record is pending or approved. */
 export type FacultyDraftLoad = {
   found: boolean;
   id?: string;
@@ -405,15 +405,16 @@ export const getMyFacultyProfile = async (): Promise<MyFacultyProfile> => {
   return res.data.data;
 };
 
+/** Details, or subjects with their times. What is left out stays as it is. */
 export type MyFacultyUpdatePayload = {
-  qualifications: string[];
-  description: string;
-  demoClass: string;
+  qualifications?: string[];
+  description?: string;
+  demoClass?: string;
   image?: { url: string; publicId: string };
   /** Every subject the tutor wants to teach, with its fee */
-  subjects: { variantId: string; price: number }[];
+  subjects?: { variantId: string; price: number }[];
   /** The whole open weekly timetable the tutor wants */
-  subjectSlots: SubjectSlotGroup[];
+  subjectSlots?: SubjectSlotGroup[];
 };
 
 /** Saves the tutor's edits. Text and photo go live; subject, fee and time changes wait for admin. */
@@ -451,12 +452,13 @@ export const getProfileChanges = async (): Promise<ProfileChangeRequest[]> => {
   return res.data.data ?? [];
 };
 
-export const approveProfileChange = async (facultyId: string) => {
-  const res = await axiosInstance.patch(`/faculties/profile-changes/${facultyId}/approve`);
+/** `submittedAt` is the version on screen: the server refuses if the tutor changed the request since. */
+export const approveProfileChange = async (facultyId: string, submittedAt: string) => {
+  const res = await axiosInstance.patch(`/faculties/profile-changes/${facultyId}/approve`, { submittedAt });
   return res.data;
 };
 
-export const rejectProfileChange = async (facultyId: string, reason: string) => {
-  const res = await axiosInstance.patch(`/faculties/profile-changes/${facultyId}/reject`, { reason });
+export const rejectProfileChange = async (facultyId: string, submittedAt: string, reason: string) => {
+  const res = await axiosInstance.patch(`/faculties/profile-changes/${facultyId}/reject`, { submittedAt, reason });
   return res.data;
 };

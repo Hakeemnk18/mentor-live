@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { inject, injectable } from "tsyringe";
 import { HttpStatusCode } from "../../../core/constants/http.status.codes.js";
 import { ResponseMessages } from "../../../core/constants/response.message.js";
-import { handleError } from "../../../core/errors/custom.error.js";
+import { CustomError, handleError } from "../../../core/errors/custom.error.js";
 import type { ISendOtpUseCase } from "../../user/use-cases/interfaces/send.otp.use-case.interface.js";
 import type { IVerifyOtpUseCase } from "../../user/use-cases/interfaces/verify.otp.use-case.interface.js";
 import type { IPhoneVerificationRepository } from "../../phone-verification/repository/phone.verification.repository.interface.js";
@@ -13,7 +13,7 @@ import {
   FacultyCodeSendSchema,
   FacultyCodeVerifySchema,
 } from "../dtos/faculty.application.dto.js";
-import { FacultyDraftDataSchema } from "../dtos/faculty.draft.dto.js";
+import { PublicDraftSaveSchema } from "../dtos/faculty.draft.dto.js";
 import { hasRecentPhoneProof } from "../utils/phone.proof.js";
 import { createSignupToken, hasSignupSession } from "../utils/signup.session.js";
 
@@ -86,6 +86,12 @@ export class FacultyApplicationController {
   async verifyCode(req: Request, res: Response): Promise<void> {
     try {
       const { phoneNumber, otp, email } = FacultyCodeVerifySchema.parse(req.body);
+      // An already verified phone passes the OTP check without comparing the code. Here the code must
+      // really be typed, or anyone who knows the number would get this tutor's sign-up token.
+      const current = await this._phoneVerificationRepo.findByPhoneNumber(phoneNumber);
+      if (current?.isVerified) {
+        throw new CustomError(ResponseMessages.OTP_ALREADY_USED, HttpStatusCode.BAD_REQUEST);
+      }
       await this._verifyOtpUseCase.execute({ phoneNumber, otp });
       // the number and the email are saved from now on: the admin sees them as a draft
       await this._saveDraftUseCase.ensurePublicDraft(phoneNumber, email);
@@ -108,7 +114,8 @@ export class FacultyApplicationController {
 
   /**
    * Resume: after OTP, returns the saved draft for this phone.
-   * Only a draft returns its form values. Pending or approved records return the status only.
+   * A draft or a rejected request returns its form values, so nothing has to be typed again.
+   * Pending or approved records return the status only.
    */
   async loadDraft(req: Request, res: Response): Promise<void> {
     try {
@@ -116,7 +123,7 @@ export class FacultyApplicationController {
       if (!this.allowed(req, res, phoneNumber)) return;
       const verification = await this._phoneVerificationRepo.findByPhoneNumber(phoneNumber);
       if (!hasRecentPhoneProof(verification)) {
-        res.status(HttpStatusCode.UNAUTHORIZED).json({ success: false, message: ResponseMessages.PHONE_PROOF_EXPIRED });
+        res.status(HttpStatusCode.FORBIDDEN).json({ success: false, message: ResponseMessages.PHONE_PROOF_EXPIRED });
         return;
       }
 
@@ -127,6 +134,7 @@ export class FacultyApplicationController {
       }
 
       const isDraft = record.status === "draft";
+      const canEdit = isDraft || record.status === "rejected";
       res.status(HttpStatusCode.OK).json({
         success: true,
         found: true,
@@ -134,7 +142,7 @@ export class FacultyApplicationController {
         contactEmail: record.contactEmail,
         contactPhone: record.contactPhone,
         step: isDraft ? record.draftStep : null,
-        data: isDraft ? record.draftData : null,
+        data: canEdit ? record.draftData : null,
         rejectionReason: record.status === "rejected" ? record.rejectionReason : null,
       });
     } catch (error) {
@@ -146,15 +154,8 @@ export class FacultyApplicationController {
   /** Save the form as a draft (Save button, or Next in the background). Light checks only. */
   async saveDraft(req: Request, res: Response): Promise<void> {
     try {
-      const { phoneNumber, contactEmail, step, data } = req.body ?? {};
-      if (!this.allowed(req, res, String(phoneNumber ?? ""))) return;
-      const parsedData = FacultyDraftDataSchema.parse(data ?? {});
-      const id = await this._saveDraftUseCase.savePublic({
-        phoneNumber: String(phoneNumber ?? ""),
-        contactEmail,
-        step: Number(step ?? 0),
-        data: parsedData,
-      });
+      if (!this.allowed(req, res, String(req.body?.phoneNumber ?? ""))) return;
+      const id = await this._saveDraftUseCase.savePublic(PublicDraftSaveSchema.parse(req.body));
       res.status(HttpStatusCode.OK).json({ success: true, id });
     } catch (error) {
       console.log("Error saving faculty draft:", error);
@@ -187,13 +188,9 @@ export class FacultyApplicationController {
     try {
       const { contactEmail, contactPhone, ...profile } = req.body ?? {};
       if (!this.allowed(req, res, String(contactPhone ?? ""))) return;
-      const parsedData = FacultyDraftDataSchema.parse(profile);
-      await this._saveDraftUseCase.savePublic({
-        phoneNumber: String(contactPhone ?? ""),
-        contactEmail,
-        step: 5,
-        data: parsedData,
-      });
+      await this._saveDraftUseCase.savePublic(
+        PublicDraftSaveSchema.parse({ phoneNumber: contactPhone, contactEmail, step: 5, data: profile }),
+      );
       const id = await this._submitDraftUseCase.submitPublic(String(contactPhone ?? ""));
       res.status(HttpStatusCode.CREATED).json({
         message: ResponseMessages.FACULTY_APPLICATION_RECEIVED,
