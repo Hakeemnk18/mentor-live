@@ -5,12 +5,11 @@ import { getMyFacultyProfile } from "../../../api/faculty.api";
 import { logout } from "../../../shared/utils/logout";
 import { useLogout } from "../../auth/hooks/useLogout";
 import { AdminBadge, AdminButton } from "../../admin/components/ui";
-import EditProfileModal from "../components/EditProfileModal";
+import EditDetailsModal from "../components/EditDetailsModal";
 import ProfileChapters from "../components/ProfileChapters";
 import ProfileNotices from "../components/ProfileNotices";
 import ProfileOverview from "../components/ProfileOverview";
 import ProfileSubjects from "../components/ProfileSubjects";
-import ProfileTimetable from "../components/ProfileTimetable";
 
 const STATUS_LABEL: Record<string, string> = {
   approved: "Live on Mentor Live",
@@ -18,7 +17,7 @@ const STATUS_LABEL: Record<string, string> = {
   rejected: "Needs changes",
 };
 
-/** The tutor's own profile: the full read-only view, with the edit form behind "Edit profile". */
+/** The tutor's own profile: the full read-only view, where each change has its own button. */
 export default function ManageProfilePage() {
   const [editing, setEditing] = useState(false);
   const navigate = useNavigate();
@@ -61,7 +60,7 @@ export default function ManageProfilePage() {
               Log out
             </AdminButton>
             <AdminButton size="sm" onClick={() => setEditing(true)}>
-              Edit profile
+              Edit details
             </AdminButton>
           </div>
         </header>
@@ -69,11 +68,10 @@ export default function ManageProfilePage() {
         <ProfileNotices profile={data} />
         <ProfileOverview profile={data} />
         <ProfileSubjects profile={data} />
-        <ProfileTimetable profile={data} />
         <ProfileChapters chapters={data.chapterClasses} />
       </div>
 
-      {editing && <EditProfileModal profile={data} onClose={() => setEditing(false)} />}
+      {editing && <EditDetailsModal profile={data} onClose={() => setEditing(false)} />}
     </div>
   );
 }

@@ -13,8 +13,7 @@ export default function ProfileStep({ form }: { form: FacultyForm }) {
 
       <FormField
         label="Full name"
-        required={!form.options.lockName}
-        hint={form.options.lockName ? "To change your name, please contact us" : undefined}
+        required
         error={errors.name}
       >
         <input
@@ -22,8 +21,7 @@ export default function ProfileStep({ form }: { form: FacultyForm }) {
           onChange={(e) => { form.setName(e.target.value); clearFieldError("name"); }}
           maxLength={100}
           placeholder="e.g. Neha Thomas"
-          disabled={form.options.lockName}
-          className={adminInputCls(!!errors.name) + " disabled:bg-gray-50 disabled:text-gray-500"}
+          className={adminInputCls(!!errors.name)}
         />
       </FormField>
 
@@ -61,7 +59,7 @@ export default function ProfileStep({ form }: { form: FacultyForm }) {
       {form.options.demoClass && (
         <FormField
           label="Demo class video link"
-          required={!form.options.demoClassOptional}
+          required
           hint="A YouTube link students can watch before booking"
           error={errors.demoClass}
         >

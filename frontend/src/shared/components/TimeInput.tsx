@@ -49,7 +49,8 @@ export default function TimeInput({ value, onChange, className = "", hasError = 
   const handleHourBlur = () => {
     if (!hour) return;
     const h = Math.min(Math.max(parseInt(hour, 10), 1), 12);
-    update(String(h), minute, period);
+    // most classes start on the hour, so the minutes fill themselves
+    update(String(h), minute || "00", period);
   };
 
   const handleMinuteChange = (raw: string) => {
@@ -76,6 +77,8 @@ export default function TimeInput({ value, onChange, className = "", hasError = 
         disabled={disabled}
         onChange={(e) => handleHourChange(e.target.value)}
         onBlur={handleHourBlur}
+        onFocus={(e) => e.target.select()}
+        aria-label="Hour"
         className={inputCls}
       />
       <span className="text-gray-400">:</span>
@@ -87,6 +90,8 @@ export default function TimeInput({ value, onChange, className = "", hasError = 
         disabled={disabled}
         onChange={(e) => handleMinuteChange(e.target.value)}
         onBlur={handleMinuteBlur}
+        onFocus={(e) => e.target.select()}
+        aria-label="Minutes"
         className={inputCls}
       />
       <div className="flex border border-gray-300 rounded overflow-hidden ml-1">

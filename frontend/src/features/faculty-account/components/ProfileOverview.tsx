@@ -54,7 +54,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function DemoClass({ url }: { url: string }) {
-  if (!url) return <p className="text-sm text-gray-400">No demo video yet. You can add a YouTube link from Edit profile.</p>;
+  if (!url) return <p className="text-sm text-gray-400">No demo video yet. You can add a YouTube link from Edit details.</p>;
 
   const videoId = getYoutubeId(url);
   if (!videoId) {

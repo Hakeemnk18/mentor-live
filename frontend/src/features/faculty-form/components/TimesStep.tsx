@@ -2,21 +2,12 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import ConfirmModal from "../../admin/components/ConfirmModal";
 import TimeInput from "../../../shared/components/TimeInput";
-import { formatTimeAMPM } from "../../../shared/utils/time.utils";
-import { WEEKDAYS, type Weekday } from "../../../shared/utils/day.utils";
+import DayGrid from "../../../shared/components/schedule/DayGrid";
+import TimeChips from "../../../shared/components/schedule/TimeChips";
 import type { FacultyForm } from "../hooks/useFacultyForm";
 import { ALL_SUBJECTS } from "../constants";
 import { rowDays } from "../utils/schedule.utils";
 import { FormSection } from "./FormParts";
-import ScheduleGrid from "./ScheduleGrid";
-
-const pill = "h-8 px-3 rounded-full text-xs font-semibold transition-colors cursor-pointer";
-
-const QUICK_FILLS: { label: string; days: Weekday[] }[] = [
-  { label: "Every day", days: [...WEEKDAYS] },
-  { label: "Mon – Fri", days: ["mon", "tue", "wed", "thu", "fri"] },
-  { label: "Sat – Sun", days: ["sat", "sun"] },
-];
 
 /**
  * Step 4: class times. Part 1 adds times of day (one time, or a range). Part 2 ticks the days
@@ -26,8 +17,8 @@ export default function TimesStep({ form }: { form: FacultyForm }) {
   const { timeRows, errors } = form;
   /** asking before one subject's times replace the different times of the others */
   const [askShared, setAskShared] = useState(false);
-  // public sign-up and the tutor's own edit speak to the tutor, admin does not
-  const isTutor = form.options.verifyPhone || !!form.options.editSchedule;
+  // public sign-up speaks to the tutor, admin does not
+  const isTutor = form.options.verifyPhone;
 
   // Subjects that get times in this step (see needsTimes in the form hook)
   const allVariants = form.subjectGroups
@@ -55,12 +46,6 @@ export default function TimesStep({ form }: { form: FacultyForm }) {
         Class times<span className="text-[#FF6B5E] ml-0.5" aria-hidden>*</span>
       </p>
       {errors.slots && <p className="text-xs text-red-500 mb-2">{errors.slots}</p>}
-
-      {form.options.editSchedule && (
-        <p className="m-0 rounded-lg bg-[#F4F1FA] px-3 py-2 text-xs text-[#655B7E]">
-          These are your open class times. Booked or blocked times are not listed here and stay as they are.
-        </p>
-      )}
 
       <div className="space-y-4">
         {/* ── 1. Times of day ── */}
@@ -121,24 +106,7 @@ export default function TimesStep({ form }: { form: FacultyForm }) {
           </div>
 
           {form.slotError && <p className="m-0 text-xs text-red-500">{form.slotError}</p>}
-          {timeRows.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {timeRows.map((r) => (
-                <span key={r.time} className="inline-flex items-center gap-1 pl-2.5 pr-1 h-7 rounded-full bg-[#F4F1FA] text-xs font-semibold text-[#2A1650]">
-                  {formatTimeAMPM(r.time)}
-                  <button
-                    type="button"
-                    onClick={() => form.handleRemoveTimeRow(r.time)}
-                    className="w-5 h-5 rounded-full text-gray-400 hover:text-red-500 hover:bg-white leading-none"
-                    aria-label={`Remove ${formatTimeAMPM(r.time)}`}
-                    title="Remove this time"
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
+          <TimeChips times={timeRows.map((r) => r.time)} onRemove={form.handleRemoveTimeRow} />
         </div>
 
         {/* ── 2. Days ── */}
@@ -218,33 +186,14 @@ export default function TimesStep({ form }: { form: FacultyForm }) {
               </div>
             )}
 
-            {/* Quick fill */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-gray-500 mr-1">Quick fill:</span>
-              {QUICK_FILLS.map((q) => (
-                <button
-                  key={q.label}
-                  type="button"
-                  onClick={() => { form.handleFillAllRows(gridKey, q.days); form.clearFieldError("slots"); }}
-                  className={`${pill} text-[#6D35D9] bg-[#F4F1FA] hover:bg-[#EDE6FB]`}
-                >
-                  {q.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => { form.handleFillAllRows(gridKey, []); form.clearFieldError("slots"); }}
-                className={`${pill} bg-white border border-[#E4DDF2] text-gray-500 hover:text-red-500 hover:border-red-200`}
-              >
-                Clear
-              </button>
-            </div>
-            <p className="m-0 text-[11px] text-gray-500">
-              Tip: tap a <b>day</b> to switch it on or off for every time (e.g. Every day, then tap FRI to remove Friday).
-              Tap <b>All</b> on a row to do the same for one time.
-            </p>
-
-            <ScheduleGrid form={form} gridKey={gridKey} gridLabel={gridLabel} />
+            <DayGrid
+              rows={timeRows.map((r) => ({ time: r.time, days: rowDays(r, gridKey) }))}
+              label={gridLabel}
+              onToggleDay={(time, day) => { form.handleToggleDay(time, gridKey, day); form.clearFieldError("slots"); }}
+              onToggleColumn={(day) => { form.handleToggleColumn(gridKey, day); form.clearFieldError("slots"); }}
+              onToggleRow={(time) => { form.handleToggleRowAllDays(time, gridKey); form.clearFieldError("slots"); }}
+              onFill={(days) => { form.handleFillAllRows(gridKey, days); form.clearFieldError("slots"); }}
+            />
 
             <div className="flex flex-wrap items-center gap-1.5">
               {!form.sameSchedule && others.length > 0 && (
@@ -255,7 +204,7 @@ export default function TimesStep({ form }: { form: FacultyForm }) {
                     form.clearFieldError("slots");
                     toast.success("Schedule copied to all subjects");
                   }}
-                  className={`${pill} text-[#6D35D9] bg-[#F4F1FA] hover:bg-[#EDE6FB]`}
+                  className="h-8 px-3 rounded-full text-xs font-semibold transition-colors cursor-pointer text-[#6D35D9] bg-[#F4F1FA] hover:bg-[#EDE6FB]"
                 >
                   Copy this schedule to all subjects
                 </button>

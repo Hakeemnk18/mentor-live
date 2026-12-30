@@ -33,18 +33,6 @@ export const ADMIN_FORM_OPTIONS: FacultyFormOptions = {
   verifyPhone: false,
 };
 
-/** A tutor editing their own profile: name is fixed, chapter classes and home page stay with admin */
-export const TUTOR_FORM_OPTIONS: FacultyFormOptions = {
-  demoClass: true,
-  demoClassOptional: true,
-  featured: false,
-  chapters: false,
-  contact: false,
-  verifyPhone: false,
-  lockName: true,
-  editSchedule: true,
-};
-
 /** Public sign-up: no demo class, no home-page switch, no chapter step; asks email + verified phone */
 export const PUBLIC_FORM_OPTIONS: FacultyFormOptions = {
   demoClass: false,

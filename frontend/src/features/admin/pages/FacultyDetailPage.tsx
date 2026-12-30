@@ -1,21 +1,18 @@
 ﻿import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { formatTimeAMPM, toMinutesSinceMidnight } from "../../../shared/utils/time.utils";
-import { DAY_LONG, DAY_SHORT, WEEKDAYS, dayOrder, formatSlotDayTime, type Weekday } from "../../../shared/utils/day.utils";
 import AdminPageContainer from "../../../shared/components/AdminPageContainer";
-import TimeInput from "../../../shared/components/TimeInput";
 import {
   getFacultyById,
-  setFacultySlotAvailability,
   addFacultyChapterSlots,
   setFacultyChapterSlotAvailability,
-  addFacultySlotIST,
   updateFaculty,
 } from "../../../api/faculty.api";
 import { getClasses } from "../../../api/class.api";
 import { getSyllabus } from "../../../api/syllabus.api";
 import FacultyModal from "../components/FacultyModal";
+import AdminSubjects from "../components/AdminSubjects";
+import ClassTimesCard from "../components/class-times/ClassTimesCard";
 import type { FacultySubmitPayload } from "../components/FacultyModal";
 import PoolBookingModal from "../components/PoolBookingModal";
 import { AdminAsyncMultiSelect, AdminButton, AdminBadge } from "../components/ui";
@@ -23,7 +20,7 @@ import type { AsyncOption } from "../components/ui";
 import { CHAPTER_SEARCH_LIMIT, searchChapters } from "../components/chapterSearch";
 import { handleApiError } from "../../../shared/utils/handle.api.error";
 import { getYoutubeId } from "../../../shared/utils/youtube.utils";
-import type { TimeSlot, ChapterSlot, FacultyData } from "../../../shared/types/faculty.types";
+import type { ChapterSlot, FacultyData } from "../../../shared/types/faculty.types";
 import type { PoolBooking } from "../../../shared/types/booking.types";
 /* ================================================================== */
 /* HELPERS                                                              */
@@ -55,17 +52,6 @@ export default function FacultyDetailPage() {
   const [syllabusList, setSyllabusList] = useState<{ _id: string; name: string }[]>([]);
   const [classesList, setClassesList] = useState<{ _id: string; name: string }[]>([]);
 
-  // Time slot add
-  const [newTime, setNewTime] = useState("");
-  const [newTimeKey, setNewTimeKey] = useState(0);
-  const [slotWorking, setSlotWorking] = useState(false);
-  const [slotError, setSlotError] = useState("");
-  /** Days the new time is added on (one slot per day) */
-  const [newDays, setNewDays] = useState<Weekday[]>([]);
-
-  // Currently selected subject variant for the Time Slots section
-  const [selectedSlotVariantId, setSelectedSlotVariantId] = useState("");
-
   // Chapter slot add
   const [chapterPicks, setChapterPicks] = useState<AsyncOption[]>([]);
   const [chapterWorking, setChapterWorking] = useState(false);
@@ -91,16 +77,6 @@ export default function FacultyDetailPage() {
     fetchFaculty();
   }, [fetchFaculty]);
 
-  /* Default the Time Slots variant filter to the first subject offering */
-  useEffect(() => {
-    if (!faculty) return;
-    setSelectedSlotVariantId((prev) =>
-      faculty.subjectOffering.some((so) => so.id === prev)
-        ? prev
-        : faculty.subjectOffering[0]?.id ?? ""
-    );
-  }, [faculty]);
-
   /* Fetch syllabuses and classes for edit modal & chapter add */
   useEffect(() => {
     Promise.all([
@@ -114,85 +90,6 @@ export default function FacultyDetailPage() {
       .catch(handleApiError);
   }, []);
 
-
-  /* ================================================================ */
-  /* TIME SLOT ACTIONS                                                  */
-  /* ================================================================ */
-
-  const handleAddTimeSlot = async () => {
-    if (!newTime || !selectedSlotVariantId || !id || !faculty) return;
-    if (newDays.length === 0) {
-      setSlotError("Pick at least one day");
-      return;
-    }
-
-    // 1-hr gap check against this variant's active slots on the same day
-    const newMins = toMinutesSinceMidnight(newTime);
-    const overlap = faculty.slots.find(
-      (s) =>
-        s.variantId === selectedSlotVariantId &&
-        newDays.includes(s.day as Weekday) &&
-        (s.isAvailable || toMinutesSinceMidnight(s.time) === newMins) &&
-        newMins !== null &&
-        Math.abs((toMinutesSinceMidnight(s.time) ?? Infinity) - newMins) < 60
-    );
-    if (overlap) {
-      setSlotError(
-        toMinutesSinceMidnight(overlap.time) === newMins
-          ? `${formatSlotDayTime(overlap.day, overlap.time)} already exists`
-          : `Overlaps with ${formatSlotDayTime(overlap.day, overlap.time)} — slots on the same day must be at least 1 hr apart`
-      );
-      return;
-    }
-    setSlotError("");
-
-    try {
-      setSlotWorking(true);
-      await addFacultySlotIST(id, { time: newTime, days: newDays, variantId: selectedSlotVariantId });
-      toast.success(newDays.length === 1 ? "Slot added" : `${newDays.length} slots added`);
-      setNewTime("");
-      setNewTimeKey((k) => k + 1);
-      setNewDays([]);
-      await fetchFaculty();
-    } catch (err) {
-      handleApiError(err);
-    } finally {
-      setSlotWorking(false);
-    }
-  };
-
-  const handleToggleSlot = async (slot: TimeSlot) => {
-    if (!id || !faculty) return;
-
-    // Unblocking: ensure a 1-hr gap from every other active slot of this variant on the same day
-    if (!slot.isAvailable) {
-      const mins = toMinutesSinceMidnight(slot.time);
-      const conflict = faculty.slots.find(
-        (s) =>
-          s.id !== slot.id &&
-          s.variantId === slot.variantId &&
-          s.day === slot.day &&
-          s.isAvailable &&
-          mins !== null &&
-          Math.abs((toMinutesSinceMidnight(s.time) ?? Infinity) - mins) < 60
-      );
-      if (conflict) {
-        toast.error(`Cannot unblock — overlaps with active slot ${formatSlotDayTime(conflict.day, conflict.time)}`);
-        return;
-      }
-    }
-
-    try {
-      setSlotWorking(true);
-      await setFacultySlotAvailability(id, slot.id, !slot.isAvailable);
-      toast.success(slot.isAvailable ? "Slot blocked" : "Slot unblocked");
-      await fetchFaculty();
-    } catch (err) {
-      handleApiError(err);
-    } finally {
-      setSlotWorking(false);
-    }
-  };
 
   /* ================================================================ */
   /* CHAPTER SLOT ACTIONS                                               */
@@ -232,7 +129,7 @@ export default function FacultyDetailPage() {
   /* RENDER                                                             */
   /* ================================================================ */
 
-  if (loading) {
+  if (loading && !faculty) {
     const pulse = "animate-pulse bg-gray-200 rounded";
     return (
       <AdminPageContainer>
@@ -452,254 +349,14 @@ export default function FacultyDetailPage() {
             );
           })()}
 
-          {/* Subjects */}
-          {faculty.subjectOffering.length > 0 && (
-            <div className="mt-6 pt-5 border-t border-[#EFE9FA]">
-              <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Subjects &amp; fees
-              </p>
-              <p className="text-xs text-gray-400 mt-0.5 mb-3">What this teacher teaches and the fee per hour</p>
-              <div className="flex flex-wrap gap-2">
-                {faculty.subjectOffering.map((so) => (
-                  <span
-                    key={so.id}
-                    className="inline-flex items-center gap-2 pl-3 pr-1.5 py-1.5 text-xs rounded-full bg-[#F4F1FA] border border-[#E4DDF2]"
-                  >
-                    <span className="font-semibold text-[#6D35D9]">{so.subject.name}</span>
-                    <span className="text-gray-500">
-                      {so.class.name} · {so.syllabus.name}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-white border border-[#E4DDF2] text-[#2A1650] font-semibold">
-                      {String.fromCharCode(8377)}{so.price}
-                      <span className="font-normal text-gray-400">/hr</span>
-                    </span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
+          <div className="mt-6 pt-5 border-t border-[#EFE9FA]">
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">Subjects &amp; fees</p>
+            <AdminSubjects faculty={faculty} onChanged={fetchFaculty} />
+          </div>
         </div>
       </section>
 
-      {/* â"€â"€ TIME SLOTS CARD â"€â"€ */}
-      <section className="bg-white rounded-2xl border border-[#E4DDF2] shadow-[0_12px_32px_-22px_rgba(42,22,80,0.35)] overflow-hidden mb-6">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#EFE9FA] bg-[#FAF8FE]">
-          <h2 className="text-base font-semibold text-[#2A1650]">
-            Class times
-            <span className="ml-2 text-xs font-normal text-gray-400">
-              ({faculty.slots.length} total)
-            </span>
-          </h2>
-        </div>
-
-        <div className="p-4 sm:p-6">
-          {faculty.subjectOffering.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-6">
-              No subjects added yet
-            </p>
-          ) : (
-            <>
-              {/* Variant selector — pick which subject's slots to view */}
-              <div className="flex flex-wrap gap-2 mb-5">
-                {faculty.subjectOffering.map((so) => {
-                  const count = faculty.slots.filter((s) => s.variantId === so.id).length;
-                  const isSelected = selectedSlotVariantId === so.id;
-                  return (
-                    <button
-                      key={so.id}
-                      onClick={() => {
-                        setSelectedSlotVariantId(so.id);
-                        setSlotError("");
-                      }}
-                      className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
-                        isSelected
-                          ? "bg-[#6D35D9] text-white border-[#6D35D9]"
-                          : "bg-white text-[#655B7E] border-[#E4DDF2] hover:border-[#CBB9F0]"
-                      }`}
-                    >
-                      {so.subject.name} · {so.class.name} · {so.syllabus.name}
-                      <span className={isSelected ? "ml-1.5 text-white/80" : "ml-1.5 text-gray-400"}>
-                        ({count})
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Add slot row — adds one slot per picked day to the selected variant */}
-              <div className="mb-5">
-                <div className="flex flex-col gap-1 mb-3">
-                  <span className="text-xs font-medium text-gray-500">Days</span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {WEEKDAYS.map((d) => {
-                      const on = newDays.includes(d);
-                      return (
-                        <button
-                          key={d}
-                          type="button"
-                          aria-pressed={on}
-                          title={DAY_LONG[d]}
-                          onClick={() => {
-                            setNewDays((prev) =>
-                              (on ? prev.filter((x) => x !== d) : [...prev, d]).sort((a, b) => dayOrder(a) - dayOrder(b))
-                            );
-                            setSlotError("");
-                          }}
-                          className={`w-11 h-8 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-                            on
-                              ? "bg-[#6D35D9] text-white border-[#6D35D9]"
-                              : "bg-white text-[#655B7E] border-[#E4DDF2] hover:border-[#CBB9F0]"
-                          }`}
-                        >
-                          {DAY_SHORT[d]}
-                        </button>
-                      );
-                    })}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewDays(newDays.length === WEEKDAYS.length ? [] : [...WEEKDAYS]);
-                        setSlotError("");
-                      }}
-                      className="h-8 px-3 rounded-full text-xs font-semibold text-[#6D35D9] bg-[#F4F1FA] hover:bg-[#EDE6FB] cursor-pointer"
-                    >
-                      {newDays.length === WEEKDAYS.length ? "Clear" : "Every day"}
-                    </button>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-end gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium text-gray-500">Time</label>
-                    <TimeInput
-                      key={newTimeKey}
-                      value={newTime}
-                      onChange={(v) => {
-                        setNewTime(v);
-                        setSlotError("");
-                      }}
-                      hasError={!!slotError}
-                    />
-                  </div>
-                  <button
-                    onClick={handleAddTimeSlot}
-                    disabled={!newTime || newDays.length === 0 || !selectedSlotVariantId || slotWorking}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#6D35D9] rounded-full hover:bg-[#5B2BC0] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {slotWorking ? "Adding…" : newDays.length > 1 ? `+ Add ${newDays.length} slots` : "+ Add Slot"}
-                  </button>
-                </div>
-                {slotError && (
-                  <p className="text-xs text-red-500 mt-1.5">{slotError}</p>
-                )}
-              </div>
-
-              {/* Slot list — filtered to the selected variant */}
-              {(() => {
-                const filteredSlots = faculty.slots.filter(
-                  (s) => s.variantId === selectedSlotVariantId
-                );
-                const selectedOffering = faculty.subjectOffering.find(
-                  (so) => so.id === selectedSlotVariantId
-                );
-
-                if (filteredSlots.length === 0) {
-                  return (
-                    <p className="text-sm text-gray-400 text-center py-6">
-                      No time slots added yet for this subject
-                    </p>
-                  );
-                }
-
-                /* Group by day (Mon → Sun), times in order inside each day */
-                const byDay = WEEKDAYS.map((d) => ({
-                  day: d,
-                  slots: filteredSlots
-                    .filter((s) => s.day === d)
-                    .sort((a, b) => (toMinutesSinceMidnight(a.time) ?? 0) - (toMinutesSinceMidnight(b.time) ?? 0)),
-                })).filter((g) => g.slots.length > 0);
-
-                return (
-                  <div className="space-y-5">
-                    {byDay.map((group) => (
-                    <div key={group.day}>
-                    <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#655B7E]">
-                      {DAY_LONG[group.day]}
-                      <span className="font-normal normal-case tracking-normal text-gray-400">
-                        {group.slots.length} slot{group.slots.length === 1 ? "" : "s"}
-                      </span>
-                    </h3>
-                    <div className="space-y-2">
-                    {group.slots.map((slot) => (
-                      <div
-                        key={slot.id}
-                        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 px-3 sm:px-4 py-3 rounded-xl border transition-colors ${
-                          slot.isAvailable
-                            ? "bg-white border-[#E4DDF2] hover:border-[#CBB9F0]"
-                            : "bg-[#FAF8FE] border-[#EFE9FA] opacity-70"
-                        }`}
-                      >
-                        <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-                          <span className="text-sm font-mono font-semibold text-gray-800">
-                            {formatTimeAMPM(slot.time)}
-                          </span>
-                          <AdminBadge tone={slot.isAvailable ? "success" : "danger"}>{slot.isAvailable ? "Available" : "Blocked"}</AdminBadge>
-                          {slot.pool.length > 0 && (
-                            <span className="text-xs text-gray-400">
-                              {slot.pool.length}/{slot.poolLimit} booked
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          {slot.pool.length > 0 && (
-                            <button
-                              onClick={() =>
-                                setSelectedPoolBooking({
-                                  faculty: { id: faculty.id, name: faculty.name },
-                                  mode: "slot",
-                                  class: selectedOffering?.class ?? { id: "", name: "" },
-                                  syllabus: selectedOffering?.syllabus ?? { id: "", name: "" },
-                                  slot: { id: slot.id, day: slot.day, time: slot.time },
-                                  totalStudents: slot.pool.length,
-                                  hasPendingContact: false,
-                                  createdAt: "",
-                                })
-                              }
-                              className="h-8 px-3.5 text-xs font-semibold rounded-full text-[#6D35D9] bg-[#F4F1FA] hover:bg-[#EDE6FB] border border-[#E4DDF2] cursor-pointer transition-colors"
-                            >
-                              View Pool
-                            </button>
-                          )}
-
-                          <button
-                            onClick={() => handleToggleSlot(slot)}
-                            disabled={slotWorking || (slot.isAvailable && slot.pool.length > 0)}
-                            title={
-                              slot.isAvailable && slot.pool.length > 0
-                                ? "Cannot block — has active bookings"
-                                : ""
-                            }
-                            className={`h-8 px-3.5 text-xs font-semibold rounded-full border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                              slot.isAvailable
-                                ? "text-[#C8372D] bg-white border-[#FFCBC4] hover:bg-[#FFE3DF]"
-                                : "text-[#1E7A4B] bg-white border-[#C3EAD3] hover:bg-[#DDF3E6]"
-                            }`}
-                          >
-                            {slot.isAvailable ? "Block" : "Unblock"}
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                    </div>
-                    </div>
-                    ))}
-                  </div>
-                );
-              })()}
-            </>
-          )}
-        </div>
-      </section>
+      <ClassTimesCard faculty={faculty} onChanged={fetchFaculty} onViewPool={setSelectedPoolBooking} />
 
       {/* â"€â"€ CHAPTER SLOTS CARD â"€â"€ */}
       <section className="bg-white rounded-2xl border border-[#E4DDF2] shadow-[0_12px_32px_-22px_rgba(42,22,80,0.35)] overflow-hidden mb-8">

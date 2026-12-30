@@ -11,16 +11,10 @@ import { SummaryCard } from "./FormParts";
  */
 export default function SummaryStep({ form }: { form: FacultyForm }) {
   const { mode, options } = form;
-  const showTimes = mode === "create" || !!options.editSchedule || form.newVariantIds.size > 0;
-  const needsApproval = !!options.editSchedule && (form.subjectsChanged || form.timesChanged);
+  const showTimes = mode === "create" || form.newVariantIds.size > 0;
 
   return (
     <div className="space-y-3">
-      {needsApproval && (
-        <p className="m-0 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
-          Subject, fee and class time changes go to the admin for approval. Your current ones stay live until then.
-        </p>
-      )}
       <ProfileCard form={form} onEdit={() => form.goToStepKey("profile")} />
       {options.contact && (
         <SummaryCard title="Contact" onEdit={() => form.goToStepKey("contact")}>
@@ -125,7 +119,7 @@ function SubjectsCard({ form, onEdit }: { form: FacultyForm; onEdit: () => void 
 }
 
 function TimesCard({ form, onEdit }: { form: FacultyForm; onEdit: () => void }) {
-  const { mode, options, timeRows } = form;
+  const { mode, timeRows } = form;
   /* subjects shown here, grouped by identical weekly schedule */
   const vids = [...form.variantLabel.keys()].filter(form.needsTimes);
   const scheduleOf = (vid: string) => timeRows.map((r) => ({ time: r.time, days: rowDays(r, form.scheduleKey(vid)) }));
@@ -142,8 +136,8 @@ function TimesCard({ form, onEdit }: { form: FacultyForm; onEdit: () => void }) 
 
   return (
     <SummaryCard
-      title={mode === "create" || options.editSchedule ? "Class times" : "New class times"}
-      changed={options.editSchedule ? form.timesChanged : mode === "edit"}
+      title={mode === "create" ? "Class times" : "New class times"}
+      changed={mode === "edit"}
       onEdit={onEdit}
     >
       <div className="space-y-3">

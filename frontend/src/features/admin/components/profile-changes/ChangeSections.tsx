@@ -7,6 +7,7 @@ import { isFeeChange, isNewSubject, isRemovedSubject, isTimeChange, lineLabel, s
 export default function ChangeSections({ lines }: { lines: ProfileChangeLine[] }) {
   return (
     <div className="space-y-5">
+      <RemovalWarning lines={lines.filter(isRemovedSubject)} />
       <Section title="New subjects" lines={lines.filter(isNewSubject)}>
         {(l) => <SubjectChange line={l} aside={<span className="text-[#1E7A4B]">₹{l.newPrice}/hr</span>} />}
       </Section>
@@ -20,6 +21,16 @@ export default function ChangeSections({ lines }: { lines: ProfileChangeLine[] }
         {(l) => <SubjectChange line={l} />}
       </Section>
     </div>
+  );
+}
+
+/** Said first, so a removal is never approved without being noticed */
+function RemovalWarning({ lines }: { lines: ProfileChangeLine[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <p className="m-0 rounded-xl border border-[#FFCBC4] bg-[#FFE3DF] px-3 py-2 text-sm text-[#C8372D]">
+      Approving also <b>removes</b>: {lines.map(lineLabel).join(", ")}
+    </p>
   );
 }
 
