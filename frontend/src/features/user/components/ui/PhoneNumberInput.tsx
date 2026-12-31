@@ -1,5 +1,6 @@
 import { getCountries, getCountryCallingCode } from "libphonenumber-js";
 import type { CountryCode } from "libphonenumber-js";
+import { AdminSelect } from "../../../admin/components/ui";
 import { fieldCls } from "./formStyles";
 
 /* Countries most of our students book from appear first; the rest follow A–Z. */
@@ -23,7 +24,7 @@ const ALL = getCountries()
 const COUNTRY_OPTIONS = [
   ...PRIORITY.map((c) => ALL.find((x) => x.code === c)!).filter(Boolean),
   ...ALL.filter((x) => !PRIORITY.includes(x.code)),
-];
+].map((c) => ({ value: c.code, label: `${flag(c.code)} ${c.name}`, hint: `+${c.dial}` }));
 
 type Props = {
   id?: string;
@@ -39,40 +40,20 @@ type Props = {
 export default function PhoneNumberInput({ id, country, onCountryChange, value, onChange, error }: Props) {
   return (
     <div className="flex gap-2">
-      <label className="relative flex-shrink-0 w-[108px]">
-        <span className="sr-only">Country code</span>
-        <select
+      <div className="flex-shrink-0 w-[116px]">
+        <AdminSelect
+          size="lg"
+          label="Country code"
+          options={COUNTRY_OPTIONS}
           value={country}
-          onChange={(e) => onCountryChange(e.target.value as CountryCode)}
-          className={`${fieldCls(error)} appearance-none pr-8 pl-3 cursor-pointer text-transparent`}
-          aria-label="Country code"
-        >
-          {COUNTRY_OPTIONS.map((c) => (
-            <option key={c.code} value={c.code} className="text-[#2A1650]">
-              {flag(c.code)} +{c.dial} — {c.name}
-            </option>
-          ))}
-        </select>
-        {/* show only flag + code in the closed box (the list shows full names) */}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-y-0 left-3 right-8 flex items-center text-[15px] font-semibold text-ml-ink whitespace-nowrap overflow-hidden"
-        >
-          {flag(country)} +{getCountryCallingCode(country)}
-        </span>
-        <svg
-          aria-hidden
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ml-violet"
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2.2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M5.5 7.75 10 12.25l4.5-4.5" />
-        </svg>
-      </label>
+          onChange={onCountryChange}
+          selectedLabel={`${flag(country)} +${getCountryCallingCode(country)}`}
+          menuMinWidth={300}
+          searchable
+          emptyText="No country found"
+          error={error}
+        />
+      </div>
       <input
         id={id}
         type="tel"

@@ -3,21 +3,15 @@ export type Choice = { id: string; name: string };
 const LAYOUTS = {
   /** few long names (syllabus, subject) */
   wide: {
-    grid: "grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2.5",
-    item: "px-4 py-[15px] rounded-[18px] text-left font-display font-extrabold text-lg tracking-[-0.02em] break-words",
-    ghost: "h-[58px] rounded-[18px]",
+    grid: "grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-2",
+    item: "min-h-11 px-3 py-2 rounded-xl text-center font-bold text-[15px] leading-tight break-words",
+    ghost: "h-11 rounded-xl",
   },
   /** many short names (class) */
   tile: {
-    grid: "grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2.5",
-    item: "min-h-[64px] px-2 py-2.5 rounded-[18px] flex items-center justify-center text-center font-display font-extrabold text-[clamp(18px,2vw,22px)] leading-tight break-words",
-    ghost: "h-[64px] rounded-[18px]",
-  },
-  /** small optional picks */
-  chip: {
-    grid: "flex flex-wrap gap-2",
-    item: "h-11 px-4 rounded-full font-extrabold text-sm whitespace-nowrap",
-    ghost: "h-11 w-24 rounded-full",
+    grid: "grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-2",
+    item: "min-h-11 px-2 py-2 rounded-xl text-center font-bold text-[15px] leading-tight break-words",
+    ghost: "h-11 rounded-xl",
   },
 } as const;
 
@@ -42,8 +36,6 @@ type Props<T extends Choice> = {
   loading?: boolean;
   /** Shown beside the legend; while set, the group is greyed out and can't be used */
   lockedHint?: string;
-  /** Small grey text beside the legend, e.g. "(optional)" */
-  note?: string;
   emptyText?: string;
 };
 
@@ -57,21 +49,19 @@ export default function ChoiceGroup<T extends Choice>({
   tone = "coral",
   loading = false,
   lockedHint,
-  note,
   emptyText = "Nothing available right now.",
 }: Props<T>) {
   const look = LAYOUTS[layout];
   const colours = TONES[tone];
-  const hint = lockedHint ?? note;
 
   return (
     <fieldset
       disabled={!!lockedHint}
-      className={`m-0 p-0 border-0 min-w-0 flex flex-col gap-3 transition-opacity duration-300 ${lockedHint ? "opacity-45" : "opacity-100"}`}
+      className={`m-0 p-0 border-0 min-w-0 flex flex-col transition-opacity duration-300 ${lockedHint ? "opacity-45" : "opacity-100"}`}
     >
-      <legend className="text-xs font-extrabold tracking-[0.14em] text-ml-ink mb-3 uppercase">
+      <legend className="text-xs font-extrabold tracking-[0.14em] text-ml-ink mb-2 uppercase">
         {legend}
-        {hint && <span className="font-semibold tracking-normal normal-case text-ml-muted"> {hint}</span>}
+        {lockedHint && <span className="font-semibold tracking-normal normal-case text-ml-muted"> {lockedHint}</span>}
       </legend>
       {lockedHint || loading ? (
         <div className={look.grid} aria-hidden="true">

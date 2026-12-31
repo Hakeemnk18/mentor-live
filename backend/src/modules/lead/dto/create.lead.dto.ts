@@ -11,7 +11,6 @@ const DEMO_REQUIRED = [
   ["syllabusName", "Choose your syllabus"],
   ["classId", "Choose your class"],
   ["className", "Choose your class"],
-  ["subjectName", "Choose a subject"],
 ] as const;
 
 export const CreateLeadSchema = z.object({
