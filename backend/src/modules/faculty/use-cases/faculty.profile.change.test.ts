@@ -68,7 +68,7 @@ const makeStore = (slots = [makeSlot(MATHS, "mon", "17:00"), makeSlot(PHYSICS, "
   const slotRepo: any = {
     findAllByFaculty: async () => slots,
     retireSlots: async (ids: string[]) => void log.retired.push(...ids),
-    setAvailability: async (x: string) => void log.reopened.push(x),
+    openUnlessBooked: async (x: string) => void log.reopened.push(x),
     createMany: async (s: any[]) => void log.created.push(...s),
   };
   const variants: any = { findById: async () => ({ isDeleted: false }) };

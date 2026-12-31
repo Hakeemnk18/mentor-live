@@ -4,6 +4,9 @@ import { formatTimeAMPM } from "../../../shared/utils/time.utils";
 import { describeSchedule, describeTimes, toHHMM, toMinutes } from "../../faculty-form/utils/schedule.utils";
 import type { ClassTime } from "../types";
 
+/** Shown when Next or Save is pressed with a typed time that is not in the table */
+export const NOT_ADDED = "You typed a time but did not add it. Press the add button, or empty the time.";
+
 export const timeKey = (t: ClassTime) => `${t.day}|${t.time}`;
 
 export const sortTimes = <T extends ClassTime>(times: T[]) =>
@@ -21,19 +24,21 @@ export const hourlyStarts = (from: string, to: string) => {
 
 const gap = (a: ClassTime, b: ClassTime) => (a.day === b.day ? Math.abs(toMinutes(a.time) - toMinutes(b.time)) : Infinity);
 
+export const skippedNote = (skipped: string[]) =>
+  `Skipped, less than 1 hour from another class of this subject: ${skipped.join(", ")}`;
+
 /**
  * Adds classes to one subject's week. A class is skipped when it is less than an hour from another
- * class of this subject, or half over a class of another subject. The exact same time as another
- * subject is allowed: one booking then closes it for both.
+ * class of this subject. Other subjects do not matter: times are only availability, and a confirmed
+ * booking closes the overlapping times of the other subjects.
  */
-export const addTimes = (week: ClassTime[], others: ClassTime[], wanted: ClassTime[]) => {
+export const addTimes = (week: ClassTime[], wanted: ClassTime[]) => {
   const added: ClassTime[] = [];
   const skipped: string[] = [];
   for (const slot of wanted) {
     const mine = [...week, ...added];
     if (mine.some((t) => timeKey(t) === timeKey(slot))) continue;
-    const overlaps = mine.some((t) => gap(t, slot) < 60) || others.some((t) => gap(t, slot) > 0 && gap(t, slot) < 60);
-    if (overlaps) skipped.push(`${DAY_SHORT[slot.day]} ${formatTimeAMPM(slot.time)}`);
+    if (mine.some((t) => gap(t, slot) < 60)) skipped.push(`${DAY_SHORT[slot.day]} ${formatTimeAMPM(slot.time)}`);
     else added.push(slot);
   }
   return { added, skipped };

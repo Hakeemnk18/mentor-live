@@ -102,7 +102,6 @@ export default function SubjectManager({
       {open?.kind === "times" && subject && actions.setTimes && (
         <TimesModal
           subject={subject}
-          others={subjects.filter((s) => s.id !== subject.id && s.status !== "removing").flatMap((s) => s.slots.filter((t) => t.tone !== "removing"))}
           note={copy.times}
           saving={saving}
           onSave={(times) => done(actions.setTimes!(subject.id, times))}
