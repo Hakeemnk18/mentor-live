@@ -29,10 +29,8 @@ export interface IFaculty extends Document {
   rejectionReason?: string;
   contactEmail?: string;
   contactPhone?: string;
-  previousRequestId?: Types.ObjectId;
-  /** Last saved form values while the record is a draft. Slots are not built until submit. */
+  /** Form step to reopen at. A draft's answers are in the normal fields, without the full rules. */
   draftStep?: number;
-  draftData?: Record<string, unknown> | null;
   /** Earlier rejections, kept when the tutor re-applies on the same record. */
   rejectionHistory?: { reason: string; at: Date }[];
   /** Pending subject/fee/time change. The key names are older than subject and time changes. */
@@ -192,11 +190,7 @@ const facultySchema = new Schema<IFaculty>(
     contactEmail: { type: String, trim: true, lowercase: true },
     contactPhone: { type: String, trim: true },
 
-    /* The rejected request this one re-applies for (history). */
-    previousRequestId: { type: Schema.Types.ObjectId, ref: "Faculty" },
-
     draftStep: { type: Number, default: 0 },
-    draftData: { type: Schema.Types.Mixed, default: null },
     rejectionHistory: [
       {
         reason: { type: String, trim: true },

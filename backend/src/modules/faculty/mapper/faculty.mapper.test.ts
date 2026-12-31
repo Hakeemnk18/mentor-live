@@ -9,10 +9,9 @@ import { Faculty } from "../entities/faculty.entity.js";
 import { FacultyMapper } from "./faculty.mapper.js";
 
 const reviewer = new Types.ObjectId().toString();
-const previous = new Types.ObjectId().toString();
 const at = new Date("2026-12-21T10:00:00Z");
 
-test("review, contact and previous-request fields survive save and load", () => {
+test("review and contact fields survive save and load", () => {
   const entity = new Faculty({
     id: null,
     name: "Test tutor",
@@ -31,7 +30,6 @@ test("review, contact and previous-request fields survive save and load", () => 
     rejectionReason: "Photo is not clear",
     contactEmail: "tutor@example.com",
     contactPhone: "+919876543210",
-    previousRequestId: previous,
   });
 
   const persisted = FacultyMapper.toPersistence(entity);
@@ -44,7 +42,6 @@ test("review, contact and previous-request fields survive save and load", () => 
     ...persisted,
     _id: new Types.ObjectId(),
     reviewedBy: new Types.ObjectId(reviewer),
-    previousRequestId: new Types.ObjectId(previous),
   });
   assert.ok(loaded);
   assert.equal(loaded.status, "rejected");
@@ -52,7 +49,6 @@ test("review, contact and previous-request fields survive save and load", () => 
   assert.equal(loaded.reviewedBy, reviewer);
   assert.equal(loaded.reviewedAt?.getTime(), at.getTime());
   assert.equal(loaded.contactPhone, "+919876543210");
-  assert.equal(loaded.previousRequestId, previous);
 });
 
 test("a document saved before the feature loads as approved with empty review fields", () => {

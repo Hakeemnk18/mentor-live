@@ -28,7 +28,6 @@ export class Faculty {
   public readonly rejectionReason: string | null;
   public readonly contactEmail: string | null;
   public readonly contactPhone: string | null;
-  public readonly previousRequestId: string | null;
   /** Subject, fee and time changes from the tutor, waiting for admin (nothing is live until approved) */
   public readonly pendingChange: PendingProfileChange | null;
   public readonly changeRejectionReason: string | null;
@@ -51,7 +50,6 @@ export class Faculty {
     this.rejectionReason = props.rejectionReason ?? null;
     this.contactEmail = props.contactEmail ?? null;
     this.contactPhone = props.contactPhone ?? null;
-    this.previousRequestId = props.previousRequestId ?? null;
     this.pendingChange = props.pendingChange ?? null;
     this.changeRejectionReason = props.changeRejectionReason ?? null;
   }

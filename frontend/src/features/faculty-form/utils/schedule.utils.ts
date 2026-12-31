@@ -1,6 +1,7 @@
 import { formatTimeAMPM } from "../../../shared/utils/time.utils";
 import { DAY_SHORT, WEEKDAYS, dayOrder, type Weekday } from "../../../shared/utils/day.utils";
 import type { TimeRow } from "../types";
+import { ALL_SUBJECTS } from "../constants";
 
 /** "09:30" → 570 */
 export const toMinutes = (t: string) => {
@@ -17,6 +18,27 @@ export const rowDays = (row: TimeRow, variantId: string): Weekday[] => row.days[
 
 /** Unique days, Mon → Sun */
 export const sortDays = (days: Weekday[]) => [...new Set(days)].sort((a, b) => dayOrder(a) - dayOrder(b));
+
+/**
+ * Saved class times → the rows of the class times step. One shared schedule when every subject
+ * has the same times, else a schedule per subject.
+ */
+export const rowsFromSlots = (
+  slots: { variantId?: string; day?: string; time: string }[],
+  variantIds: string[],
+): { rows: TimeRow[]; same: boolean } => {
+  const byTime = new Map<string, TimeRow>();
+  for (const s of slots) {
+    if (!s.variantId || !s.day || !variantIds.includes(s.variantId)) continue;
+    const row = byTime.get(s.time) ?? { time: s.time, days: {} };
+    row.days[s.variantId] = sortDays([...rowDays(row, s.variantId), s.day as Weekday]);
+    byTime.set(s.time, row);
+  }
+  const rows = [...byTime.values()].sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
+  const same = rows.every((r) => variantIds.every((v) => rowDays(r, v).join() === rowDays(r, variantIds[0]).join()));
+  if (!same) return { rows, same };
+  return { rows: rows.map((r) => ({ time: r.time, days: { [ALL_SUBJECTS]: rowDays(r, variantIds[0]) } })), same };
+};
 
 /** "Every day", "Mon – Fri", "Sat – Sun", "Fri – Sun", or "Mon, Wed, Fri" */
 export const describeDays = (days: Weekday[]): string => {

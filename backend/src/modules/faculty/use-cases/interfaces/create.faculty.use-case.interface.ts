@@ -5,7 +5,6 @@ export type CreateFacultyOptions = {
   status?: "pending" | "approved";
   contactEmail?: string;
   contactPhone?: string;
-  previousRequestId?: string | undefined;
 };
 
 export interface ICreateFacultyUseCase {

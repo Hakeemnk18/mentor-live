@@ -21,8 +21,8 @@ test("a fully filled draft is 100%", () => {
       description: "Teaches maths for classes 6 to 10.",
       demoClass: "https://youtu.be/x",
       image: { url: "https://cdn/x.png" },
-      subjects: [{ variantId: "v1", price: 500 }],
-      subjectSlots: [{ variantId: "v1", times: [{ day: "Mon", time: "10:00" }] }],
+      subjectOffering: [{ variantId: "v1", price: 500 }],
+      hasClassTimes: true,
     }),
     100,
   );
@@ -35,6 +35,6 @@ test("phone, email and name count (3 of 9 = 33%)", () => {
   );
 });
 
-test("a subject slot with no times does not count", () => {
-  assert.equal(draftCompletionPercent({ subjectSlots: [{ variantId: "v1", times: [] }] }), 0);
+test("a draft with no class times does not count that step", () => {
+  assert.equal(draftCompletionPercent({ hasClassTimes: false }), 0);
 });

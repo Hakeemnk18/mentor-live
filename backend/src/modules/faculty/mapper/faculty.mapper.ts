@@ -73,7 +73,6 @@ export class FacultyMapper {
       rejectionReason: facultyModelData.rejectionReason ?? null,
       contactEmail: facultyModelData.contactEmail ?? null,
       contactPhone: facultyModelData.contactPhone ?? null,
-      previousRequestId: facultyModelData.previousRequestId ? facultyModelData.previousRequestId.toString() : null,
       pendingChange: toPendingChange(facultyModelData.pendingFees),
       changeRejectionReason: facultyModelData.feeChangeRejectionReason ?? null,
     });
@@ -109,7 +108,6 @@ export class FacultyMapper {
       rejectionReason: facultyEntity.rejectionReason,
       contactEmail: facultyEntity.contactEmail,
       contactPhone: facultyEntity.contactPhone,
-      previousRequestId: facultyEntity.previousRequestId,
       pendingFees: facultyEntity.pendingChange,
       feeChangeRejectionReason: facultyEntity.changeRejectionReason,
     };
@@ -130,14 +128,10 @@ export class FacultyMapper {
       reviewedAt: raw.reviewedAt ?? null,
       rejectionReason: raw.rejectionReason ?? null,
       draftStep: raw.draftStep ?? 0,
-      // a draft is measured from its saved form; a pending or rejected request already has a full profile
+      // a pending or rejected request already has a full profile
       completion:
         raw.status === "draft"
-          ? draftCompletionPercent({
-              ...raw.draftData,
-              contactPhone: raw.contactPhone,
-              contactEmail: raw.contactEmail,
-            })
+          ? draftCompletionPercent({ ...raw, hasClassTimes: (raw.anySlot ?? []).length > 0 })
           : 100,
     };
   }

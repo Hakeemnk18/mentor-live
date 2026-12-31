@@ -7,6 +7,7 @@ import type { IFacultyRepository } from "../repository/faculty.repository.interf
 import { SaveFacultyDraftUseCase } from "../use-cases/save.faculty.draft.use-case.js";
 import { SubmitFacultyDraftUseCase } from "../use-cases/submit.faculty.draft.use-case.js";
 import { AdminDraftSaveSchema, AdminDraftSubmitSchema, FacultyDraftDataSchema } from "../dtos/faculty.draft.dto.js";
+import { toFormValues } from "../utils/draft.fields.js";
 
 /** Admin-only draft endpoints (the same multi-step form as the public sign-up, without OTP). */
 @injectable()
@@ -46,6 +47,7 @@ export class FacultyDraftController {
     try {
       const record = await this._facultyRepository.findDraftRecordById(String(req.params.id));
       if (!record) throw new CustomError(ResponseMessages.FACULTY_DRAFT_NOT_FOUND, HttpStatusCode.NOT_FOUND);
+      const saved = record.status === "draft" ? await this._facultyRepository.findFacultyFullByIdForAdmin(record.id) : null;
       res.status(HttpStatusCode.OK).json({
         success: true,
         id: record.id,
@@ -53,7 +55,7 @@ export class FacultyDraftController {
         contactEmail: record.contactEmail,
         contactPhone: record.contactPhone,
         step: record.draftStep,
-        data: record.status === "draft" ? record.draftData : null,
+        data: saved ? toFormValues(saved) : null,
       });
     } catch (error) {
       handleError(res, error);

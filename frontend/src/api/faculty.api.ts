@@ -2,7 +2,7 @@ import { timeStringToISOSlot } from "../features/faculty-form/utils/schedule.uti
 import axiosInstance from "./axios.instance";
 import type { SubjectOffering, SubjectSlotGroup } from "../shared/types/faculty.types";
 import type { Weekday } from "../shared/utils/day.utils";
-import type { FacultyRequestRow, FacultyRequestStatus } from "../shared/types/faculty.types";
+import type { FacultyModalData, FacultyRequestRow, FacultyRequestStatus } from "../shared/types/faculty.types";
 
 import type {
   CreateFacultyPayload,
@@ -93,7 +93,7 @@ export const submitFacultyApplication = async (
   return res.data;
 };
 
-/** A saved form as the server returns it. `data` is null when the record is pending or approved. */
+/** A saved record as the server returns it. `data` is null when the record is pending or approved. */
 export type FacultyDraftLoad = {
   found: boolean;
   id?: string;
@@ -101,7 +101,7 @@ export type FacultyDraftLoad = {
   contactEmail?: string | null;
   contactPhone?: string | null;
   step?: number | null;
-  data?: Record<string, unknown> | null;
+  data?: FacultyModalData | null;
   rejectionReason?: string | null;
 };
 

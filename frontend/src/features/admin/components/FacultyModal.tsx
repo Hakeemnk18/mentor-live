@@ -104,13 +104,12 @@ export default function FacultyModal({
     if (!payload) return;
     try {
       setCreateBusy(true);
-      const draftBody = await form.buildDraftData();
       const saved = await saveAdminFacultyDraft({
         id: draftId ?? undefined,
         contactEmail: payload.contactEmail,
         contactPhone: payload.contactPhone,
         step: form.lastStep,
-        data: { ...draftBody, subjectSlots: payload.subjectSlots },
+        data: await form.buildDraftData(),
       });
       setDraftId(saved.id);
 

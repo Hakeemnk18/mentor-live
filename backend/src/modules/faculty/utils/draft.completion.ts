@@ -12,7 +12,7 @@ export const DRAFT_COMPLETION_CHECKS = [
   "demoClass",
   "image",
   "subjects",
-  "subjectSlots",
+  "classTimes",
 ] as const;
 
 type CompletionInput = {
@@ -23,8 +23,8 @@ type CompletionInput = {
   description?: unknown;
   demoClass?: unknown;
   image?: unknown;
-  subjects?: unknown;
-  subjectSlots?: unknown;
+  subjectOffering?: unknown;
+  hasClassTimes?: boolean;
 };
 
 const filled = (v: unknown) => typeof v === "string" && v.trim().length > 0;
@@ -37,16 +37,11 @@ const CHECKS: Record<(typeof DRAFT_COMPLETION_CHECKS)[number], (d: CompletionInp
   description: (d) => typeof d.description === "string" && d.description.trim().length >= 10,
   demoClass: (d) => filled(d.demoClass),
   image: (d) => !!d.image && typeof d.image === "object" && filled((d.image as { url?: unknown }).url),
-  subjects: (d) => Array.isArray(d.subjects) && d.subjects.length >= 1,
-  subjectSlots: (d) =>
-    Array.isArray(d.subjectSlots) &&
-    d.subjectSlots.some((s) => {
-      const times = (s as { times?: unknown }).times;
-      return Array.isArray(times) && times.length > 0;
-    }),
+  subjects: (d) => Array.isArray(d.subjectOffering) && d.subjectOffering.length >= 1,
+  classTimes: (d) => d.hasClassTimes === true,
 };
 
-/** 0-100. `values` holds the record's phone and email plus the draft fields. */
+/** 0-100. `values` is the faculty record. */
 export function draftCompletionPercent(values: CompletionInput | null | undefined): number {
   const input = values ?? {};
   const done = DRAFT_COMPLETION_CHECKS.filter((key) => CHECKS[key](input)).length;

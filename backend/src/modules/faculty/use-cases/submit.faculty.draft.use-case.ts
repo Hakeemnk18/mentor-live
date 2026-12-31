@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import { CustomError } from "../../../core/errors/custom.error.js";
 import { ResponseMessages } from "../../../core/constants/response.message.js";
 import { HttpStatusCode } from "../../../core/constants/http.status.codes.js";
-import { sortByDayAndTime, validateOnCreate } from "../../../core/utils/validate.time.slot.js";
+import { validateOnCreate } from "../../../core/utils/validate.time.slot.js";
 import type { IFacultyRepository } from "../repository/faculty.repository.interface.js";
 import type { IFacultySlotRepository } from "../../faculty-slot/repository/faculty.slot.repository.interface.js";
 import type { ISubjectVariantRepository } from "../../subject-variant/repositories/subject.variant.repository.interface.js";
@@ -11,17 +11,14 @@ import type { IPhoneVerificationRepository } from "../../phone-verification/repo
 import { FacultyApplicationSchema } from "../dtos/faculty.application.dto.js";
 import { CreateFacultySchema } from "../dtos/create.faculty.dto.js";
 import { hasRecentPhoneProof } from "../utils/phone.proof.js";
-import { throwIfDuplicateContact } from "../utils/duplicate.error.js";
+import { toSubmitInput } from "../utils/draft.fields.js";
+import type { DraftRecord } from "../types/faculty.type.js";
 import { FacultyAccountService } from "../services/faculty.account.service.js";
 import type { Weekday } from "../../../core/shared/type/weekday.type.js";
 
-/** The full profile after the rules have passed. Same shape for public and admin. */
+/** The parts of a valid profile that are also checked against the database. */
 type ProfileDto = {
   name: string;
-  qualifications: string[];
-  description: string;
-  demoClass: string;
-  image: { url: string; publicId: string };
   isFeatured?: boolean | undefined;
   subjects: { variantId: string; price: number }[];
   subjectSlots: { variantId: string; times: { day: Weekday; time: Date }[] }[];
@@ -29,8 +26,8 @@ type ProfileDto = {
 };
 
 /**
- * Submit a draft. The full rules run here (not on save). On success the same record is updated,
- * its class times are rebuilt, and it moves to pending (public) or approved (admin).
+ * Submit a draft. Its values are already in the record, so the full rules run on the saved record
+ * and only the status changes: pending (public) or approved (admin).
  */
 @injectable()
 export class SubmitFacultyDraftUseCase {
@@ -54,7 +51,10 @@ export class SubmitFacultyDraftUseCase {
     private readonly _accountService: FacultyAccountService,
   ) {}
 
-  /** Public tutor: the phone must have a recent OTP check. Status becomes pending. */
+  /**
+   * Public tutor: the phone must have a recent OTP check. Status becomes pending.
+   * A rejected request is sent again the same way; its earlier reason moves to the history.
+   */
   async submitPublic(phoneNumber: string): Promise<string> {
     const verification = await this._phoneVerificationRepo.findByPhoneNumber(phoneNumber);
     if (!hasRecentPhoneProof(verification)) {
@@ -63,17 +63,30 @@ export class SubmitFacultyDraftUseCase {
 
     const record = await this._facultyRepository.findDraftRecordByPhone(phoneNumber);
     if (!record) throw new CustomError(ResponseMessages.FACULTY_DRAFT_NOT_FOUND, HttpStatusCode.NOT_FOUND);
-    if (record.status !== "draft") throw new CustomError(ResponseMessages.FACULTY_NOT_DRAFT, HttpStatusCode.BAD_REQUEST);
+    const wasRejected = record.status === "rejected";
+    if (record.status !== "draft" && !wasRejected) {
+      throw new CustomError(ResponseMessages.FACULTY_NOT_DRAFT, HttpStatusCode.BAD_REQUEST);
+    }
 
     const parsed = FacultyApplicationSchema.parse({
-      ...(record.draftData ?? {}),
-      demoClass: (record.draftData?.demoClass as string | undefined) ?? "",
+      ...(await this.savedProfile(record)),
       contactEmail: record.contactEmail,
       contactPhone: record.contactPhone,
     });
-    const { contactEmail: _email, contactPhone: _phone, ...profile } = parsed;
+    await this.assertCanSubmit(record.id, parsed);
 
-    await this.write(record.id, { ...profile, isFeatured: false }, { status: "pending", submittedAt: new Date() });
+    const set: Record<string, unknown> = { status: "pending", submittedAt: new Date(), draftStep: 0, isFeatured: false };
+    if (wasRejected) {
+      set.rejectionHistory = [
+        ...record.rejectionHistory,
+        { reason: record.rejectionReason ?? "", at: record.reviewedAt ?? new Date() },
+      ];
+    }
+    await this._facultyRepository.updateRecordFields(
+      record.id,
+      set,
+      wasRejected ? ["rejectionReason", "reviewedAt", "reviewedBy"] : [],
+    );
     return record.id;
   }
 
@@ -86,12 +99,9 @@ export class SubmitFacultyDraftUseCase {
       throw new CustomError(ResponseMessages.FACULTY_LOGIN_NEEDS_EMAIL, HttpStatusCode.BAD_REQUEST);
     }
 
-    const parsed = CreateFacultySchema.parse({
-      ...(record.draftData ?? {}),
-      demoClass: (record.draftData?.demoClass as string | undefined) ?? "",
-    });
-
-    await this.write(id, parsed, { status: "approved" });
+    const parsed = CreateFacultySchema.parse(await this.savedProfile(record));
+    await this.assertCanSubmit(id, parsed);
+    await this._facultyRepository.updateRecordFields(id, { status: "approved", draftStep: 0 });
 
     let setPasswordUrl: string | null = null;
     if (createLogin) {
@@ -101,12 +111,12 @@ export class SubmitFacultyDraftUseCase {
     return { id, setPasswordUrl };
   }
 
-  /** Checks everything, then writes the record and rebuilds its class times. */
-  private async write(
-    id: string,
-    profile: ProfileDto,
-    status: { status: "pending" | "approved"; submittedAt?: Date },
-  ): Promise<void> {
+  private async savedProfile(record: DraftRecord) {
+    return toSubmitInput(record, await this._facultySlotRepository.findAllByFaculty(record.id));
+  }
+
+  /** The checks that need the database. Nothing is written here. */
+  private async assertCanSubmit(id: string, profile: ProfileDto): Promise<void> {
     const name = profile.name.trim();
 
     // home-page cap (max 8), same rule as the admin create
@@ -138,50 +148,5 @@ export class SubmitFacultyDraftUseCase {
         throw new CustomError(ResponseMessages.SLOT_TIME_NOT_VALID, HttpStatusCode.BAD_REQUEST);
       }
     }
-
-    if (await this._facultySlotRepository.hasBookingsForFaculty(id)) {
-      throw new CustomError(ResponseMessages.FACULTY_HAS_BOOKINGS, HttpStatusCode.CONFLICT);
-    }
-
-    const set: Record<string, unknown> = {
-      name,
-      qualifications: profile.qualifications,
-      description: profile.description,
-      demoClass: profile.demoClass,
-      image: profile.image,
-      subjectOffering: profile.subjects.map((s) => ({ variantId: s.variantId, price: s.price })),
-      chapterSlots: (profile.chapterSlots ?? []).map((s) => ({
-        chapter: s.chapter,
-        isAvailable: true,
-        pool: [],
-        poolLimit: 5,
-        poolCycle: 1,
-      })),
-      isFeatured: profile.isFeatured ?? false,
-      status: status.status,
-      draftStep: 0,
-    };
-    if (status.submittedAt) set.submittedAt = status.submittedAt;
-
-    try {
-      // a pending request keeps its form values: if admin rejects it, the tutor corrects them instead of
-      // typing everything again. They are cleared on approval.
-      await this._facultyRepository.updateRecordFields(id, set, status.status === "approved" ? ["draftData"] : []);
-    } catch (error) {
-      throwIfDuplicateContact(error);
-      throw error;
-    }
-
-    // Old class times are replaced. Safe: the check above found no bookings on this faculty.
-    await this._facultySlotRepository.deleteAllByFaculty(id);
-    const slotsToCreate = profile.subjectSlots.flatMap((group) =>
-      sortByDayAndTime(group.times).map((s) => ({
-        facultyId: id,
-        variantId: group.variantId,
-        day: s.day,
-        time: new Date(s.time),
-      })),
-    );
-    await this._facultySlotRepository.createMany(slotsToCreate);
   }
 }

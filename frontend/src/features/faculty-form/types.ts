@@ -65,8 +65,6 @@ export type FacultyFormOptions = {
 
 /** The payload the admin create/edit and the public application both send. */
 export type FacultySubmitPayload = {
-  /** public sign-up only: the raw form answers, restored if the request is rejected */
-  formState?: Record<string, unknown>;
   name: string;
   qualifications: string[];
   description: string;
