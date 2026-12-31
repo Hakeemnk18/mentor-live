@@ -83,36 +83,37 @@ function ProfileCard({ form, onEdit }: { form: FacultyForm; onEdit: () => void }
 }
 
 function SubjectsCard({ form, onEdit }: { form: FacultyForm; onEdit: () => void }) {
-  const rupee = String.fromCharCode(8377);
+  const subjects = form.blocks
+    .filter((b) => b.syllabusId && b.subjectName)
+    .map((b) => ({ block: b, classIds: b.classIds.filter((c) => form.classAvailable(b, c)) }))
+    .filter((s) => s.classIds.length > 0);
+  const classCount = form.subjectGroups.reduce((n, g) => n + g.selected.length, 0);
+
   return (
     <SummaryCard title="Subjects & fees" changed={form.subjectsChanged} onEdit={onEdit}>
-      {/* one line per subject: "Mathematics · State · 8th, 9th, 10th · ₹400/hr" */}
-      <ul className="m-0 pl-0 list-none space-y-2">
-        {form.blocks
-          .filter((b) => b.syllabusId && b.subjectName && b.classIds.some((c) => form.classAvailable(b, c)))
-          .map((b) => {
-            const cls = b.classIds.filter((c) => form.classAvailable(b, c));
-            const fees = cls.map((c) => blockFee(b, c));
-            const sameFee = fees.every((f) => f === fees[0]);
-            return (
-              <li key={b.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
-                <span className="text-[#2A1650]">
-                  <b className="font-semibold">{b.subjectName}</b>
-                  <span className="text-gray-500"> · {form.syllabusName(b.syllabusId)} · {cls.map(form.className).join(", ")}</span>
-                </span>
-                <span className="font-semibold text-[#2A1650] whitespace-nowrap">
-                  {sameFee
-                    ? <>{rupee}{fees[0] ?? 0}<span className="text-xs font-normal text-gray-400">/hr</span></>
-                    : <span className="text-xs font-normal text-gray-600">
-                        {cls.map((c) => `${form.className(c)} ${rupee}${blockFee(b, c)}`).join(" · ")} /hr
-                      </span>}
-                </span>
-              </li>
-            );
-          })}
+      {/* one row per subject, one tag per class: [8th | ₹500] */}
+      <ul className="m-0 p-0 list-none rounded-xl border border-[#E4DDF2] bg-white divide-y divide-[#F0EBFA]">
+        {subjects.map(({ block, classIds }) => (
+          <li key={block.id} className="px-3 py-2.5 flex flex-col sm:flex-row sm:items-start gap-x-4 gap-y-2">
+            <div className="min-w-0 sm:w-44 sm:shrink-0 sm:pt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="min-w-0 break-words text-sm font-semibold text-[#2A1650]">{block.subjectName}</span>
+              <span className="px-2 py-0.5 rounded-full bg-[#FFE3DF] text-[11px] font-semibold text-[#2A1650]">
+                {form.syllabusName(block.syllabusId)}
+              </span>
+            </div>
+            <ul className="m-0 p-0 list-none flex flex-wrap gap-1.5">
+              {classIds.map((c) => (
+                <li key={c} className="inline-flex overflow-hidden rounded-lg border border-[#E4DDF2] text-xs whitespace-nowrap">
+                  <span className="px-2 py-1 bg-[#F4F1FA] text-[#655B7E]">{form.className(c)}</span>
+                  <span className="px-2 py-1 font-bold text-[#2A1650] tabular-nums">₹{blockFee(block, c)}</span>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
       </ul>
-      <p className="m-0 mt-2 text-xs text-gray-400">
-        {form.subjectGroups.reduce((n, g) => n + g.selected.length, 0)} subject + class combinations in total
+      <p className="m-0 mt-2 text-xs text-gray-500">
+        Fees are per hour · {classCount} {classCount === 1 ? "class" : "classes"} in total
       </p>
     </SummaryCard>
   );

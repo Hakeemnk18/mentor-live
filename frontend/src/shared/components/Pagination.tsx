@@ -49,10 +49,8 @@ export default function Pagination({ page, totalPages, onPageChange, description
   const go = (p: number) => {
     if (p < 1 || p > totalPages || p === page) return;
     onPageChange(p);
-    if (scrollToTop) {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-    }
+    // at once, not animated: the new page must open at its top
+    if (scrollToTop) window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   const atStart = page <= 1;

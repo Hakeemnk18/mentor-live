@@ -2,6 +2,7 @@ import { Toaster } from "react-hot-toast"
 import { Outlet } from "react-router-dom"
 import { useAuthUser } from "./features/auth/hooks/useAuthUser";
 import TopLoader from "./shared/components/TopLoader";
+import ScrollManager from "./shared/components/ScrollManager";
 
 function App() {
   const { isLoading} = useAuthUser();
@@ -19,6 +20,8 @@ function App() {
         }}
       />
       <Outlet />
+      {/* After the page, so its content is in place when the position is set */}
+      <ScrollManager />
     </>
   )
 }

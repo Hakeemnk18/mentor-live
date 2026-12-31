@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { AdminButton } from "../../admin/components/ui";
 import type { FacultyForm } from "../hooks/useFacultyForm";
@@ -82,7 +82,7 @@ export default function FacultyFormWizard({
 
   /* each step starts at the top of the body */
   const bodyRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 });
   }, [form.step]);
 
