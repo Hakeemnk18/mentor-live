@@ -3,6 +3,7 @@ import LandingPage from "../features/user/pages/LandingPage";
 
 // The home page stays eager (first paint); every other public page is split into its own chunk.
 const BookTutorPage = lazy(() => import("../features/user/pages/BookTutorPage"));
+const BookDemoPage = lazy(() => import("../features/user/pages/BookDemoPage"));
 const FacultyListingPage = lazy(() => import("../features/user/pages/FacultyListingPage"));
 const ChapterListingPage = lazy(() => import("../features/user/pages/ChapterListingPage"));
 const ChapterFacultyPage = lazy(() => import("../features/user/pages/ChapterFacultyPage"));
@@ -25,6 +26,10 @@ const userRoutes = [
   {
     path: "/book-tutor",
     element: <BookTutorPage />,
+  },
+  {
+    path: "/book-demo",
+    element: <BookDemoPage />,
   },
   {
     path: "/faculty",

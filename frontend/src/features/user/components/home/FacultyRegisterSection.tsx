@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import CtaLink from "../ui/CtaLink";
 import Reveal from "../ui/Reveal";
 import Bear from "../ui/Bear";
 
@@ -87,8 +88,11 @@ const FacultyRegisterSection: React.FC = () => (
                   →
                 </span>
               </Link>
-              <p className="m-0 text-sm text-ml-soft">Free to apply. Takes about 5 minutes.</p>
+              <CtaLink to="/faculty-login" tone="ghost" size="lg" className="w-full sm:w-auto">
+                Faculty Login
+              </CtaLink>
             </div>
+            <p className="m-0 mt-3 text-sm text-ml-soft">Free to apply. Takes about 5 minutes.</p>
           </Reveal>
         </div>
 

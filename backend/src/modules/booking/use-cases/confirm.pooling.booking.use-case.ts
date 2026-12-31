@@ -71,22 +71,17 @@ export class ConfirmPoolingBookingUseCase
       }
 
       /* 2. Consume the slot (isAvailable → false, pool → []) */
-      const { day, time } = await this._slotRepo.consumeSlot(slotId, session);
+      const booked = await this._slotRepo.consumeSlot(slotId, session);
 
-      /* 3. Cross-disable: close every other variant's slot on the same day at the same time */
-      const crossDisabledIds = await this._slotRepo.crossDisable(
-        facultyId,
-        day,
-        time,
-        slotId,
-      );
+      /* 3. Close every class of the tutor that overlaps the booked hour, in any subject */
+      const closedIds = await this._slotRepo.closeOverlapping(booked, session);
 
-      /* 4. Expire interested bookings for cross-disabled slots */
-      if (crossDisabledIds.length > 0) {
+      /* 4. Expire the waiting bookings of the closed slots */
+      if (closedIds.length > 0) {
         await this._bookingRepo.expireOtherBookingsForSlots(
           {
             facultyId,
-            slotIds: crossDisabledIds,
+            slotIds: closedIds,
             excludeBookingIds: bookingIds,
           },
           session,

@@ -95,14 +95,21 @@ export class ConfirmChapterOneToOneBookingUseCase
       await this._bookingRepo.save(updatedBooking, session);
 
       // mutation: consume slots
+      const booked = [];
       for (const slotId of dto.slotId) {
-        await this._facultySlotRepo.consumeSlot(slotId, session);
+        booked.push(await this._facultySlotRepo.consumeSlot(slotId, session));
+      }
+
+      // close every class of the tutor that overlaps a booked hour (after all are consumed)
+      const closedIds: string[] = [];
+      for (const slot of booked) {
+        closedIds.push(...(await this._facultySlotRepo.closeOverlapping(slot, session)));
       }
 
       await this._bookingRepo.expireOtherBookingsForSlots(
         {
           facultyId: booking.facultyId,
-          slotIds: dto.slotId,
+          slotIds: [...dto.slotId, ...closedIds],
           excludeBookingIds: [booking.id!],
         },
         session,

@@ -24,6 +24,21 @@ export const bookingLimiter = rateLimit({
 });
 
 /**
+ * Public enquiry, tutor request and demo class forms. Per device/IP.
+ * Override with LEAD_RATE_LIMIT_MAX / LEAD_RATE_LIMIT_WINDOW_MS.
+ */
+export const leadLimiter = rateLimit({
+  windowMs: Number(process.env.LEAD_RATE_LIMIT_WINDOW_MS) || 60 * 60 * 1000,
+  max: Number(process.env.LEAD_RATE_LIMIT_MAX) || 10,
+  message: {
+    success: false,
+    message: "Too many requests from this device. Please try again in an hour or contact us on WhatsApp.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+/**
  * Public faculty sign-up codes (request and check). Per device/IP.
  * Override with FACULTY_APPLICATION_RATE_LIMIT_MAX / FACULTY_APPLICATION_RATE_LIMIT_WINDOW_MS.
  */

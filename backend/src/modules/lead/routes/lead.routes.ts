@@ -3,6 +3,7 @@ import { container } from "tsyringe";
 import { LeadController } from "../controller/lead.controller.js";
 import { Authenticate } from "../../../infrastructure/middileware/auth.middleware.js";
 import { authorizeRoles } from "../../../infrastructure/middileware/role.middleware.js";
+import { leadLimiter } from "../../../config/rate.limit.js";
 
 const router = Router();
 
@@ -12,6 +13,7 @@ const authenticate = container.resolve(Authenticate);
 /* ---------- CREATE — public (no auth) ---------- */
 router.post(
   "/",
+  leadLimiter,
   (req, res) => leadController.createLead(req, res),
 );
 

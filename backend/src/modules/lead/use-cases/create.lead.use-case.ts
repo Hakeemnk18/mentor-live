@@ -28,6 +28,11 @@ export class CreateLeadUseCase implements ICreateLeadUseCase {
       syllabusId: dto.syllabusId ?? null,
       className: dto.className ?? null,
       syllabusName: dto.syllabusName ?? null,
+      subjectName: dto.subjectName ?? null,
+      preferredDays: dto.preferredDays ?? null,
+      preferredTime: dto.preferredTime ?? null,
+      facultyId: dto.facultyId ?? null,
+      facultyName: dto.facultyName ?? null,
     });
 
     const created = await this._leadRepository.create(lead);

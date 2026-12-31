@@ -8,7 +8,10 @@ import type {
 import type { Weekday } from "../../../core/shared/type/weekday.type.js";
 
 export interface IFacultySlotRepository {
-  /** Bulk-create slots (used during faculty creation and addSlots) */
+  /**
+   * Bulk-create slots (used during faculty creation and addSlots). A slot that overlaps a class
+   * with a confirmed booking, of any subject, is created closed.
+   */
   createMany(slots: FacultySlotCreationProps[]): Promise<void>;
 
   /** True when a booking uses this faculty or any of its slots. */
@@ -44,8 +47,26 @@ export interface IFacultySlotRepository {
   /** Set isAvailable on a single slot */
   setAvailability(slotId: string, isAvailable: boolean): Promise<void>;
 
+  /** Opens a closed slot again, unless a confirmed booking of any subject needs that hour */
+  openUnlessBooked(slotId: string): Promise<void>;
+
   /**
-   * Cross-disable: set isAvailable=false on every slot that shares
+   * After a booking is confirmed: closes every open slot of the tutor that overlaps the booked
+   * hour, in any subject. Returns the IDs of the closed slots, so their waiting bookings can expire.
+   */
+  closeOverlapping(
+    booked: { facultyId: string; day: Weekday; time: Date },
+    session: ClientSession,
+  ): Promise<string[]>;
+
+  /**
+   * After a confirmed booking is cancelled: opens its slot and the ones that overlap it, except
+   * the times another confirmed booking still needs. Save the cancelled booking first.
+   */
+  releaseSlot(slotId: string, session: ClientSession): Promise<void>;
+
+  /**
+   * Admin blocks a slot by hand. Cross-disable: set isAvailable=false on every slot that shares
    * (facultyId, day, time) but is NOT slotId. Other days are never touched.
    * Returns the IDs of the slots that were disabled.
    */
@@ -57,7 +78,7 @@ export interface IFacultySlotRepository {
   ): Promise<string[]>;
 
   /**
-   * Cross-re-enable: set isAvailable=true on every slot that shares
+   * Admin unblocks a slot by hand. Cross-re-enable: set isAvailable=true on every slot that shares
    * (facultyId, day, time) but is NOT slotId. Other days are never touched.
    */
   crossEnable(
@@ -79,15 +100,9 @@ export interface IFacultySlotRepository {
 
   /**
    * Consume: set isAvailable=false and clear pool (used when session confirmed).
-   * Also returns the day + time so callers can trigger cross-disable.
+   * Also returns the day + time so callers can close the overlapping slots.
    */
   consumeSlot(slotId: string, session: ClientSession): Promise<{ day: Weekday; time: Date; facultyId: string }>;
-
-  /**
-   * Re-open a consumed slot: set isAvailable=true, pool stays empty.
-   * Used when a confirmed booking is later cancelled/expired.
-   */
-  reOpenSlot(slotId: string, session?: ClientSession): Promise<{ day: Weekday; time: Date; facultyId: string }>;
 
   /**
    * Returns true if any slot for the given faculty+variants currently has

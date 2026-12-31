@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { AdminButton, AdminModal } from "../../../admin/components/ui";
 import type { NewSubject, TeachingSubject } from "../../types";
+import { NOT_ADDED } from "../../utils/week";
 import { emptyPick, itemsOf, picksProblem, type Pick } from "../../utils/pick";
 import { EMPTY_PLAN, groupByWeek, keepItems, openTimes, weekOf, type Plan } from "../../utils/plan";
 import CheckStep from "./CheckStep";
@@ -31,19 +32,20 @@ export default function AddSubjectModal({
 }) {
   const kept = subjects.filter((s) => s.status !== "removing");
   const sources = kept.filter((s) => openTimes(s).length > 0);
-  const others = kept.flatMap((s) => s.slots.filter((t) => t.tone !== "removing"));
 
   const [step, setStep] = useState(0);
   const [picks, setPicks] = useState<Pick[]>(() => [emptyPick(1)]);
   const [plan, setPlan] = useState<Plan>(EMPTY_PLAN);
   const [activeId, setActiveId] = useState("");
   const [error, setError] = useState("");
+  /** a time is typed on step 2 but not added */
+  const [pending, setPending] = useState(false);
   const top = useRef<HTMLDivElement>(null);
 
   const items = itemsOf(picks);
 
   // every step starts at its top, not where the last one was scrolled to
-  useEffect(() => {
+  useLayoutEffect(() => {
     top.current?.parentElement?.scrollTo({ top: 0 });
   }, [step]);
 
@@ -58,11 +60,12 @@ export default function AddSubjectModal({
       return problem ? setError(problem) : goTo(1);
     }
     if (step === 1) {
+      if (pending) return setError(NOT_ADDED);
       const missing = items.find((i) => weekOf(plan, i.id).length === 0);
       if (!missing) return goTo(2);
       setActiveId(missing.id);
       return setError(
-        plan.same ? "Choose a start, an end and the days, then press “Add to week”" : `${missing.label}: add class times`,
+        plan.same ? "Add a class time, then choose its days" : `${missing.label}: add class times`,
       );
     }
     onSave(items.map((i) => ({ variantId: i.id, price: Number(i.fee), times: weekOf(plan, i.id) })));
@@ -103,9 +106,9 @@ export default function AddSubjectModal({
             plan={plan}
             activeId={activeId}
             sources={sources}
-            others={others}
             onActive={(id) => { setActiveId(id); setError(""); }}
             onChange={(value) => { setPlan(value); setError(""); }}
+            onPending={setPending}
           />
         )}
         {step === 2 && (

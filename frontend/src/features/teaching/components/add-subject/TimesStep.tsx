@@ -2,10 +2,10 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import ConfirmModal from "../../../admin/components/ConfirmModal";
 import { AdminSelect } from "../../../admin/components/ui";
-import type { ClassTime, TeachingSubject } from "../../types";
+import type { TeachingSubject } from "../../types";
 import type { NewItem } from "../../utils/pick";
 import { copyToAll, groupByWeek, joinWeeks, openTimes, setWeek, splitWeeks, weekOf, type Plan } from "../../utils/plan";
-import { addTimes, sortTimes } from "../../utils/week";
+import { sortTimes } from "../../utils/week";
 import ChoiceCards from "../ChoiceCards";
 import WeekEditor from "../WeekEditor";
 
@@ -15,9 +15,9 @@ export default function TimesStep({
   plan,
   activeId,
   sources,
-  others,
   onActive,
   onChange,
+  onPending,
 }: {
   items: NewItem[];
   plan: Plan;
@@ -25,10 +25,9 @@ export default function TimesStep({
   activeId: string;
   /** current subjects that have class times to copy */
   sources: TeachingSubject[];
-  /** times of the current subjects */
-  others: ClassTime[];
   onActive: (id: string) => void;
   onChange: (next: Plan) => void;
+  onPending: (pending: boolean) => void;
 }) {
   const [askJoin, setAskJoin] = useState(false);
   /** remounts the editor after the whole week was replaced */
@@ -36,19 +35,14 @@ export default function TimesStep({
 
   const active = items.find((i) => i.id === activeId) ?? items[0];
   const week = weekOf(plan, active.id);
-  // a tutor cannot teach two half-overlapping classes, so the other new subjects count too
-  const busy = plan.same ? others : [...others, ...items.filter((i) => i.id !== active.id).flatMap((i) => weekOf(plan, i.id))];
   const differ = groupByWeek(plan, items).length > 1;
 
   const copyFrom = (id: string) => {
     const source = sources.find((s) => s.id === id);
     if (!source) return;
-    const { added, skipped } = addTimes([], busy, openTimes(source));
-    if (added.length === 0) return void toast.error("These times overlap your other new subjects");
-    onChange(setWeek(plan, active.id, sortTimes(added)));
+    onChange(setWeek(plan, active.id, sortTimes(openTimes(source))));
     setRound((n) => n + 1);
-    if (skipped.length > 0) toast(`Skipped, they overlap another class: ${skipped.join(", ")}`, { id: "overlap" });
-    else toast.success("Times copied. You can still change them.");
+    toast.success("Times copied. You can still change them.");
   };
 
   const join = () => {
@@ -127,8 +121,8 @@ export default function TimesStep({
       <WeekEditor
         key={`${plan.same ? "all" : active.id}-${round}`}
         times={week}
-        others={busy}
         onChange={(times) => onChange(setWeek(plan, active.id, times))}
+        onPending={onPending}
       />
 
       {!plan.same && items.length > 1 && week.length > 0 && differ && (
@@ -145,7 +139,7 @@ export default function TimesStep({
       )}
 
       <p className="m-0 text-xs text-gray-500">
-        Only the new subjects get these times. When two subjects share a time, one booking closes it for both.
+        Only the new subjects get these times. Subjects can share a time: when one is booked, that time closes for the others.
       </p>
 
       <ConfirmModal

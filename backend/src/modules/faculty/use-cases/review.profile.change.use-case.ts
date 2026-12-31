@@ -33,7 +33,7 @@ export class ReviewProfileChangeUseCase implements IReviewProfileChangeUseCase {
     );
 
     await this._slotRepository.retireSlots(plan.retireIds);
-    for (const id of plan.reopenIds) await this._slotRepository.setAvailability(id, true);
+    for (const id of plan.reopenIds) await this._slotRepository.openUnlessBooked(id);
     if (plan.create.length > 0) await this._slotRepository.createMany(plan.create);
     // saved last: if a slot write fails, the request stays in the queue and can be approved again
     await this._facultyRepository.save(updated);

@@ -9,12 +9,14 @@ type PageHeroProps = {
   sub?: React.ReactNode;
   /** e.g. "CBSE · Class 10" — shows a pill with a "Change" link back to Book Tutor */
   context?: string;
+  /** Button(s) under the text, e.g. "Book a Demo" */
+  action?: React.ReactNode;
   /** Content that overlaps the bottom of the hero (search / filter bar) */
   children?: React.ReactNode;
 };
 
 /** Purple page header used by the listing pages (faculty, chapters, blogs). */
-const PageHero: React.FC<PageHeroProps> = ({ eyebrow, title, sub, context, children }) => (
+const PageHero: React.FC<PageHeroProps> = ({ eyebrow, title, sub, context, action, children }) => (
   <>
     <section className="relative overflow-hidden bg-ml-hero text-white">
       <div
@@ -45,6 +47,7 @@ const PageHero: React.FC<PageHeroProps> = ({ eyebrow, title, sub, context, child
           {title}
         </h1>
         {sub && <p className="m-0 text-[17px] leading-relaxed text-ml-soft max-w-[34em]">{sub}</p>}
+        {action && <div className="mt-1.5 flex flex-wrap gap-2.5">{action}</div>}
       </Reveal>
       <WaveEdge />
     </section>

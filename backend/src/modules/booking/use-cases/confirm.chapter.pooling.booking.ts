@@ -91,10 +91,17 @@ export class ConfirmChapterPoolingBookingUseCase implements IConfirmChapterPooli
 
       console.log("slots added to bookings");
       //consume slots
+      const booked = [];
       for (const id of slotId) {
-        await this._facultySlotRepo.consumeSlot(id, session);
+        booked.push(await this._facultySlotRepo.consumeSlot(id, session));
       }
       console.log("slot consumed");
+
+      // close every class of the tutor that overlaps a booked hour (after all are consumed)
+      const closedIds: string[] = [];
+      for (const slot of booked) {
+        closedIds.push(...(await this._facultySlotRepo.closeOverlapping(slot, session)));
+      }
 
       //consume chapter slot
       await this._facultyRepo.consumeChapterSlot(facultyId, chapterId, session);
@@ -103,7 +110,7 @@ export class ConfirmChapterPoolingBookingUseCase implements IConfirmChapterPooli
       await this._bookingRepo.expireOtherBookingsForSlots(
         {
           facultyId: facultyId,
-          slotIds: slotId,
+          slotIds: [...slotId, ...closedIds],
           excludeBookingIds: bookingIds,
         },
         session,

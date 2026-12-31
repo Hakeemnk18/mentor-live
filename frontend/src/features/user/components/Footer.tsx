@@ -4,14 +4,35 @@ import { useBusinessInfo } from "../../../shared/utils/useBusinessInfo";
 import { SocialIconLinks } from "./ui/SocialIcons";
 import Bear from "./ui/Bear";
 import SnowCanvas from "./ui/SnowCanvas";
+import BookDemoLink from "./BookDemoLink";
+import CtaLink from "./ui/CtaLink";
+import { ArrowRight } from "./ui/Icons";
 
 const exploreLinks = [
   { label: "Home", to: "/" },
-  { label: "Book Tutor", to: "/book-tutor" },
+  { label: "Book a Tutor", to: "/book-tutor" },
+  { label: "Book a Demo", to: "/book-demo" },
   { label: "Blogs", to: "/blogs" },
   { label: "How it Works", to: "/#how-it-works" },
-  { label: "Tutor Login", to: "/faculty-login" },
 ];
+
+/** One audience, two buttons: students and tutors each get their own card at the top of the footer */
+const ActionCard: React.FC<{ eyebrow: string; title: string; text: string; className: string; children: React.ReactNode }> = ({
+  eyebrow,
+  title,
+  text,
+  className,
+  children,
+}) => (
+  <section className={`rounded-[28px] p-[clamp(22px,3vw,32px)] flex flex-col gap-5 justify-between ${className}`}>
+    <div className="flex flex-col gap-2">
+      <span className="text-xs font-extrabold tracking-[0.16em] uppercase">{eyebrow}</span>
+      <h2 className="m-0 font-display font-extrabold text-[clamp(24px,2.6vw,32px)] leading-[1.08] tracking-[-0.03em] text-white">{title}</h2>
+      <p className="m-0 text-[15px] leading-relaxed text-ml-soft">{text}</p>
+    </div>
+    <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5">{children}</div>
+  </section>
+);
 
 const Footer: React.FC = () => {
   const business = useBusinessInfo();
@@ -50,7 +71,34 @@ const Footer: React.FC = () => {
         </div>
       </div>
 
-      <div className="relative max-w-[1200px] mx-auto px-5 pt-20 pb-[clamp(170px,19vw,260px)] flex flex-col gap-10">
+      <div className="relative max-w-[1200px] mx-auto px-5 pt-20 pb-[clamp(170px,19vw,260px)] flex flex-col gap-12">
+        <div className="grid md:grid-cols-2 gap-4">
+          <ActionCard
+            eyebrow="For students"
+            title="Find a tutor who fits you"
+            text="Book a tutor now, or try a demo class first."
+            className="bg-ml-plum text-ml-peach"
+          >
+            <CtaLink to="/book-tutor">
+              Book a Tutor
+              <ArrowRight className="w-[18px] h-[18px]" />
+            </CtaLink>
+            <BookDemoLink tone="white" />
+          </ActionCard>
+          <ActionCard
+            eyebrow="For faculty"
+            title="Teach with Mentor Live"
+            text="Log in to manage your profile and class times, or join as a new tutor."
+            className="bg-[#33205A] border border-white/15 text-ml-peach"
+          >
+            <CtaLink to="/faculty-login" tone="white">
+              Faculty Login
+              <ArrowRight className="w-[18px] h-[18px]" />
+            </CtaLink>
+            <CtaLink to="/join-as-faculty" tone="ghost">Join as Faculty</CtaLink>
+          </ActionCard>
+        </div>
+
         <div className="flex flex-wrap gap-9 justify-between">
           <div className="flex-[1_1_280px] flex flex-col gap-4 max-w-[360px]">
             <Link to="/" className="self-start hover:opacity-90 transition-opacity" aria-label="Mentor Live home">
