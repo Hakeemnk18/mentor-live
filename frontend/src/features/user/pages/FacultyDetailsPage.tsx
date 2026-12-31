@@ -7,6 +7,7 @@ import {
   getFacultyAvailableSlots,
   getFacultyByChapter,
 } from "../../../api/faculty.api";
+import BookDemoLink from "../components/BookDemoLink";
 import BookingModal from "../components/BookingModal";
 import SubjectPicker from "../components/SubjectPicker";
 import WaveEdge from "../components/ui/WaveEdge";
@@ -201,6 +202,12 @@ const FacultyDetailsPage = () => {
   const displayImage   = isChapterMode ? chapterFaculty?.image        : profile?.image          ?? "";
   const offerings: OfferingItem[] = profile?.subjectOffering ?? [];
 
+  const demoContext = {
+    facultyId,
+    syllabusId: selectedOffering?.syllabusId ?? syllabusId,
+    classId: selectedOffering?.classId ?? classId,
+    variantId: selectedOffering?.variantId,
+  };
   const bookDisabled = !isChapterMode && !selectedSlotId;
   const tint = tintFor(displayName);
 
@@ -287,6 +294,7 @@ const FacultyDetailsPage = () => {
                   ))}
                 </div>
               )}
+              <BookDemoLink context={demoContext} className="self-start mt-2" />
             </div>
           </Reveal>
         </div>
@@ -562,6 +570,7 @@ const FacultyDetailsPage = () => {
                 {bookingType === "oneToOne" ? `Book One-to-One — ₹${slotPrice}/hr` : "Join For Pooling"}
                 <ArrowRight className="w-[18px] h-[18px]" />
               </button>
+              <BookDemoLink context={demoContext} tone="outline">Try a demo class first</BookDemoLink>
               {/* [OTP DISABLED – early stage] Re-enable when phone verification is needed again
               <span className="text-xs font-semibold text-ml-muted text-center">
                 You'll verify your mobile number with a one-time OTP.

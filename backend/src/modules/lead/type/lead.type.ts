@@ -1,4 +1,4 @@
-import type { LeadStatus, LeadType } from "../entities/lead.entity.js";
+import type { LeadStatus, LeadType, PreferredDays, PreferredTime } from "../entities/lead.entity.js";
 
 export interface LeadListItem {
   id: string;
@@ -13,5 +13,10 @@ export interface LeadListItem {
   syllabusId: string | null;
   className: string | null;
   syllabusName: string | null;
+  subjectName: string | null;
+  preferredDays: PreferredDays | null;
+  preferredTime: PreferredTime | null;
+  facultyId: string | null;
+  facultyName: string | null;
   createdAt: Date;
 }

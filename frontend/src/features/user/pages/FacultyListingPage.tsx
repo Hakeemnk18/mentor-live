@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getFacultiesList } from "../../../api/faculty.api";
 import { getSubjectVariants } from "../../../api/chapter.api";
+import BookDemoLink from "../components/BookDemoLink";
 import FacultyCard from "../components/FacultyCard";
 import SubjectPills from "../components/SubjectPills";
 import SearchInput from "../components/SearchInput";
@@ -99,6 +100,7 @@ const FacultyListingPage: React.FC = () => {
         title="Our Elite Faculty"
         sub="Choose from the industry's most dedicated educators across a wide spectrum of academic disciplines"
         context={context || undefined}
+        action={<BookDemoLink context={{ syllabusId, classId, variantId: subjectId }} />}
       >
         <ListingToolbar
           filters={

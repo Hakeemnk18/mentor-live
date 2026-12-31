@@ -216,6 +216,8 @@ export const getFacultyPublicProfile = async (
       subjectName: string;
       className: string;
       syllabusName: string;
+      classId?: string;
+      syllabusId?: string;
       price: number;
     }[];
   };

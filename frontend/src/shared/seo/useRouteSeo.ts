@@ -10,6 +10,7 @@ const DEFAULT_DESCRIPTION =
 const DESCRIPTIONS: Record<string, string> = {
   "/": DEFAULT_DESCRIPTION,
   "/book-tutor": "Book a live online tutor for school classes — one-on-one, or a small group that splits the fee. CBSE, ICSE and State syllabus.",
+  "/book-demo": "Book a demo class with a Mentor Live tutor. Choose your syllabus, class and subject, and we'll contact you to fix a time.",
   "/faculty": "Browse expert online tutors for school subjects and classes. Live classes with Mentor Live.",
   "/chapters": "Browse school chapters by class and subject, then book a tutor for any topic with Mentor Live.",
   "/blogs": "Study tips, learning guides and updates from Mentor Live tutors.",

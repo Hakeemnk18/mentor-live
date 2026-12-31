@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import BookDemoLink from "../BookDemoLink";
+import CtaLink from "../ui/CtaLink";
 import Reveal from "../ui/Reveal";
 import { useBusinessInfo } from "../../../../shared/utils/useBusinessInfo";
 import Bear from "../ui/Bear";
@@ -24,20 +25,13 @@ const CtaSection: React.FC = () => {
             Join Mentor Live and experience personalised online learning
           </p>
           <div className="flex flex-wrap gap-3 items-center">
-            <Link
-              to="/book-tutor"
-              className="h-14 px-7 rounded-full bg-ml-coral text-ml-deep font-extrabold text-[17px] inline-flex items-center whitespace-nowrap transition-transform hover:-translate-y-[3px] hover:text-ml-deep"
-            >
-              Book a Tutor
-            </Link>
-            <a
-              href={`tel:${business.phoneTel}`}
-              className="flex flex-col px-[18px] py-2 rounded-[18px] bg-white text-ml-deep transition-transform hover:-translate-y-[3px] hover:text-ml-deep"
-            >
-              <span className="text-[11px] font-bold text-ml-muted">For More Details:</span>
-              <span className="font-extrabold text-lg tracking-[0.01em]">{business.phone}</span>
-            </a>
+            <CtaLink to="/book-tutor" size="lg">Book a Tutor</CtaLink>
+            <BookDemoLink tone="white" size="lg" />
           </div>
+          <a href={`tel:${business.phoneTel}`} className="self-start flex flex-col text-white hover:text-ml-peach transition-colors">
+            <span className="text-xs font-bold text-ml-soft">Prefer to talk? Call us</span>
+            <span className="font-extrabold text-xl tracking-[0.01em]">{business.phone}</span>
+          </a>
         </Reveal>
         <div className="relative flex-[0_1_280px] min-w-[200px] flex justify-center">
           <div className="w-full max-w-[220px] animate-ml-bob" style={{ animationDuration: "3.6s" }}>

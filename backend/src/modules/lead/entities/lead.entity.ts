@@ -1,5 +1,12 @@
-export type LeadType = "inquiry" | "request";
+export const LEAD_TYPES = ["inquiry", "request", "demo"] as const;
+export type LeadType = (typeof LEAD_TYPES)[number];
 export type LeadStatus = "new" | "contacted" | "resolved";
+
+/** When the student would like the demo class. Our team fixes the exact time with them. */
+export const PREFERRED_DAYS = ["weekdays", "weekend"] as const;
+export type PreferredDays = (typeof PREFERRED_DAYS)[number];
+export const PREFERRED_TIMES = ["morning", "afternoon", "evening"] as const;
+export type PreferredTime = (typeof PREFERRED_TIMES)[number];
 
 export interface LeadProps {
   id: string | null;
@@ -14,6 +21,13 @@ export interface LeadProps {
   syllabusId?: string | null;
   className?: string | null;
   syllabusName?: string | null;
+  /* demo class requests only */
+  subjectName?: string | null;
+  preferredDays?: PreferredDays | null;
+  preferredTime?: PreferredTime | null;
+  /** set when the demo was asked for from one tutor's profile */
+  facultyId?: string | null;
+  facultyName?: string | null;
 }
 
 export class Lead {
@@ -29,6 +43,11 @@ export class Lead {
   public readonly syllabusId: string | null;
   public readonly className: string | null;
   public readonly syllabusName: string | null;
+  public readonly subjectName: string | null;
+  public readonly preferredDays: PreferredDays | null;
+  public readonly preferredTime: PreferredTime | null;
+  public readonly facultyId: string | null;
+  public readonly facultyName: string | null;
 
   constructor(props: LeadProps) {
     this.id = props.id;
@@ -43,6 +62,11 @@ export class Lead {
     this.syllabusId = props.syllabusId ?? null;
     this.className = props.className ?? null;
     this.syllabusName = props.syllabusName ?? null;
+    this.subjectName = props.subjectName ?? null;
+    this.preferredDays = props.preferredDays ?? null;
+    this.preferredTime = props.preferredTime ?? null;
+    this.facultyId = props.facultyId ?? null;
+    this.facultyName = props.facultyName ?? null;
   }
 
   updateStatus(status: LeadStatus): Lead {

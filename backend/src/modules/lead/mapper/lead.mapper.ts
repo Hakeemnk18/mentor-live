@@ -24,6 +24,11 @@ export class LeadMapper {
       syllabusId: data.syllabusId ?? null,
       className: data.className ?? null,
       syllabusName: data.syllabusName ?? null,
+      subjectName: data.subjectName ?? null,
+      preferredDays: data.preferredDays ?? null,
+      preferredTime: data.preferredTime ?? null,
+      facultyId: data.facultyId ?? null,
+      facultyName: data.facultyName ?? null,
     });
   }
 
@@ -40,6 +45,11 @@ export class LeadMapper {
       syllabusId: lead.syllabusId,
       className: lead.className,
       syllabusName: lead.syllabusName,
+      subjectName: lead.subjectName,
+      preferredDays: lead.preferredDays,
+      preferredTime: lead.preferredTime,
+      facultyId: lead.facultyId,
+      facultyName: lead.facultyName,
     };
   }
 
@@ -57,6 +67,11 @@ export class LeadMapper {
       syllabusId: doc.syllabusId ?? null,
       className: doc.className ?? null,
       syllabusName: doc.syllabusName ?? null,
+      subjectName: doc.subjectName ?? null,
+      preferredDays: doc.preferredDays ?? null,
+      preferredTime: doc.preferredTime ?? null,
+      facultyId: doc.facultyId ?? null,
+      facultyName: doc.facultyName ?? null,
       createdAt: doc.createdAt,
     };
   }

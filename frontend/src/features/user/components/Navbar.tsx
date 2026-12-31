@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
+import BookDemoLink from "./BookDemoLink";
 import BrandMark from "./ui/BrandMark";
-import { ArrowRight } from "./ui/Icons";
+import CtaLink from "./ui/CtaLink";
 
 const navItems = [
   { label: "Home", path: "/" },
@@ -23,13 +24,13 @@ const UserNavbar: React.FC = () => {
   return (
     <>
       <header className="sticky top-0 z-50 w-full bg-[rgba(247,245,252,0.88)] backdrop-blur-[14px] border-b border-ml-plum/8">
-        <div className="max-w-[1200px] mx-auto px-5 h-[72px] flex items-center justify-between gap-4">
-          <Link to="/" className="flex-shrink-0 hover:opacity-90 transition-opacity" aria-label="Mentor Live home">
-            <BrandMark />
+        <div className="max-w-[1200px] mx-auto px-5 h-[72px] flex items-center justify-between gap-3">
+          <Link to="/" className="min-w-0 hover:opacity-90 transition-opacity" aria-label="Mentor Live home">
+            <BrandMark className="h-auto w-[clamp(118px,38vw,172px)] sm:w-[190px]" />
           </Link>
 
           {/* Desktop nav */}
-          <nav className="hidden md:flex items-center gap-[30px] flex-shrink-0 whitespace-nowrap">
+          <nav className="hidden lg:flex items-center gap-[30px] flex-shrink-0 whitespace-nowrap">
             {navItems.map((item) => {
               const active = isActive(item.path);
               return (
@@ -49,33 +50,33 @@ const UserNavbar: React.FC = () => {
                 </NavLink>
               );
             })}
-            <Link
-              to="/book-tutor"
-              className="h-11 px-[22px] rounded-full bg-ml-coral text-ml-deep font-extrabold text-[15px] inline-flex items-center gap-2 shadow-[0_8px_20px_-8px_rgba(255,107,94,.9)] transition-transform hover:-translate-y-0.5 hover:text-ml-deep"
-            >
-              Book Tutor
-              <ArrowRight strokeWidth={2.6} />
-            </Link>
+            <div className="flex items-center gap-2.5">
+              <BookDemoLink tone="outline" size="sm" />
+              <CtaLink to="/book-tutor" size="sm">Book Tutor</CtaLink>
+            </div>
           </nav>
 
-          {/* Mobile toggle */}
-          <button
-            type="button"
-            className="md:hidden w-[46px] h-[46px] rounded-[14px] bg-ml-lav text-ml-plum flex items-center justify-center cursor-pointer"
-            onClick={() => setOpen((v) => !v)}
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
-          >
-            <svg className="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round">
-              <path d={open ? "M6 6l12 12M18 6L6 18" : "M4 7h16M4 12h16M4 17h16"} />
-            </svg>
-          </button>
+          {/* Phones and tablets: the demo button stays in view, the rest is in the menu */}
+          <div className="lg:hidden flex items-center gap-2 flex-shrink-0">
+            <BookDemoLink size="sm" className="max-sm:h-[42px] max-sm:px-3.5 max-sm:text-[13px]" onClick={() => setOpen(false)} />
+            <button
+              type="button"
+              className="w-[46px] h-[46px] rounded-[14px] bg-ml-lav text-ml-plum flex items-center justify-center cursor-pointer"
+              onClick={() => setOpen((v) => !v)}
+              aria-label={open ? "Close menu" : "Open menu"}
+              aria-expanded={open}
+            >
+              <svg className="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round">
+                <path d={open ? "M6 6l12 12M18 6L6 18" : "M4 7h16M4 12h16M4 17h16"} />
+              </svg>
+            </button>
+          </div>
         </div>
 
         {/* Mobile dropdown — floats over page content */}
         <div
-          className={`md:hidden absolute left-3 right-3 top-[78px] bg-white rounded-3xl p-3 shadow-[0_24px_48px_-12px_rgba(42,22,80,.35)] flex flex-col gap-1 origin-top transition-all duration-200 ${
-            open ? "opacity-100 scale-100 pointer-events-auto" : "opacity-0 scale-95 pointer-events-none"
+          className={`lg:hidden absolute left-3 right-3 top-[78px] bg-white rounded-3xl p-3 shadow-[0_24px_48px_-12px_rgba(42,22,80,.35)] flex flex-col gap-1 origin-top transition-all duration-200 ${
+            open ? "opacity-100 scale-100 visible pointer-events-auto" : "opacity-0 scale-95 invisible pointer-events-none"
           }`}
         >
           {navItems.map((item) => {
@@ -93,19 +94,16 @@ const UserNavbar: React.FC = () => {
               </NavLink>
             );
           })}
-          <Link
-            to="/book-tutor"
-            onClick={() => setOpen(false)}
-            className="mt-1.5 h-[52px] rounded-2xl bg-ml-coral text-ml-deep font-extrabold text-base flex items-center justify-center hover:text-ml-deep"
-          >
-            Book Tutor
-          </Link>
+          <div className="mt-1.5 grid grid-cols-2 gap-2">
+            <CtaLink to="/book-tutor" className="px-3" onClick={() => setOpen(false)}>Book Tutor</CtaLink>
+            <CtaLink to="/faculty-login" tone="outline" className="px-3" onClick={() => setOpen(false)}>Faculty Login</CtaLink>
+          </div>
         </div>
       </header>
 
       {/* Backdrop — closes the mobile menu on outside tap */}
       <div
-        className={`fixed inset-0 z-40 md:hidden transition-opacity duration-200 ${
+        className={`fixed inset-0 z-40 lg:hidden transition-opacity duration-200 ${
           open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
         onClick={() => setOpen(false)}

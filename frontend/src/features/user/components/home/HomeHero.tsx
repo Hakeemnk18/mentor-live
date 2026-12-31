@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import BookDemoLink from "../BookDemoLink";
 import Bear from "../ui/Bear";
+import CtaLink from "../ui/CtaLink";
 import SnowCanvas, { type SnowHandle } from "../ui/SnowCanvas";
 import FloatingTiles from "../ui/FloatingTiles";
 import { ArrowRight } from "../ui/Icons";
@@ -126,18 +127,16 @@ const HomeHero: React.FC<HomeHeroProps> = ({ onHowItWorks }) => {
           </p>
 
           {/* Phones: slightly slimmer buttons so both fit on one row */}
-          <div className="flex flex-wrap gap-2.5 sm:gap-3">
-            <Link
-              to="/book-tutor"
-              className="h-[52px] sm:h-14 px-5 sm:px-7 rounded-full bg-ml-coral text-ml-deep font-extrabold text-[15px] sm:text-[17px] inline-flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shadow-[0_12px_28px_-10px_rgba(255,107,94,.9)] transition-transform hover:-translate-y-[3px] hover:text-ml-deep"
-            >
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <CtaLink to="/book-tutor" size="lg">
               Book a Tutor
               <ArrowRight className="w-[18px] h-[18px]" />
-            </Link>
+            </CtaLink>
+            <BookDemoLink tone="white" size="lg" />
             <button
               type="button"
               onClick={onHowItWorks}
-              className="h-[52px] sm:h-14 px-4 sm:px-6 rounded-full border-2 border-white/35 bg-transparent text-white font-bold text-[15px] sm:text-base whitespace-nowrap cursor-pointer transition-colors hover:bg-white/10"
+              className="h-11 px-2 bg-transparent text-white font-bold text-[15px] sm:text-base whitespace-nowrap underline decoration-white/40 decoration-2 underline-offset-[6px] cursor-pointer transition-colors hover:decoration-white"
             >
               How it works
             </button>

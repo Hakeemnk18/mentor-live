@@ -12,11 +12,32 @@ import type { Column } from "../components/AdminTable";
 import { getLeads, updateLeadStatus } from "../../../api/lead.api";
 import type { Lead, LeadStatus, LeadType } from "../../../shared/types/lead.types";
 import Tooltip from "../../../shared/components/Tooltip";
+import { LEAD_TYPE_LABELS, PREFERRED_DAYS_LABELS, PREFERRED_TIME_LABELS } from "../../../shared/utils/leadLabels";
 
 /* ── helpers ─────────────────────────────────────────────── */
 const TYPE_TONES: Record<LeadType, StatusTone> = {
   inquiry: "info",
   request: "violet",
+  demo: "danger",
+};
+
+const LEAD_TYPE_OPTIONS = (Object.keys(LEAD_TYPE_LABELS) as LeadType[]).map((value) => ({
+  value,
+  label: LEAD_TYPE_LABELS[value],
+}));
+
+/** Small lines under the purpose: what the student is studying, the tutor and the time they asked for */
+const leadDetails = (l: Lead): string[] => {
+  if (l.type === "inquiry") return [];
+  const time = [
+    l.preferredDays && PREFERRED_DAYS_LABELS[l.preferredDays],
+    l.preferredTime && PREFERRED_TIME_LABELS[l.preferredTime],
+  ].filter(Boolean).join(", ");
+  return [
+    [l.subjectName, l.className, l.syllabusName].filter(Boolean).join(" · "),
+    l.facultyName ? `Tutor: ${l.facultyName}` : "",
+    time ? `Prefers: ${time}` : "",
+  ].filter(Boolean);
 };
 
 /** status choices shown in the table (New → Contacted → Resolved, can be changed back) */
@@ -49,17 +70,14 @@ const columns: Column<Lead>[] = [
     key: "type",
     label: "Type",
     render: (l) => (
-      <AdminBadge tone={TYPE_TONES[l.type]} className="capitalize">{l.type}</AdminBadge>
+      <AdminBadge tone={TYPE_TONES[l.type]} className="whitespace-nowrap">{LEAD_TYPE_LABELS[l.type]}</AdminBadge>
     ),
   },
   {
     key: "purpose",
     label: "Purpose / Message",
     render: (l) => {
-      const academicInfo =
-        l.type === "request" && l.className
-          ? `${l.className}${l.syllabusName ? ` · ${l.syllabusName}` : ""}`
-          : null;
+      const details = leadDetails(l);
 
       return (
         <Tooltip
@@ -67,15 +85,15 @@ const columns: Column<Lead>[] = [
           content={
             <div className="space-y-1.5">
               <p>{l.purpose}</p>
-              {academicInfo && <p className="text-gray-400">{academicInfo}</p>}
+              {details.map((line) => <p key={line} className="text-gray-400">{line}</p>)}
               {l.message && <p className="italic text-gray-400">"{l.message}"</p>}
             </div>
           }
         >
           <p className="text-sm text-gray-700 line-clamp-2">{l.purpose}</p>
-          {academicInfo && (
-            <p className="text-xs text-gray-400 mt-0.5">{academicInfo}</p>
-          )}
+          {details.map((line) => (
+            <p key={line} className="text-xs text-gray-500 mt-0.5">{line}</p>
+          ))}
           {l.message ? (
             <p className="text-xs text-gray-500 mt-1 italic line-clamp-2 bg-gray-50 px-2 py-1 rounded">
               "{l.message}"
@@ -195,7 +213,7 @@ export default function LeadsPage() {
           label="Type"
           value={typeFilter}
           onChange={(v) => { setPage(1); setTypeFilter(v); }}
-          options={[{ value: "inquiry" as LeadType, label: "Inquiry" }, { value: "request" as LeadType, label: "Request" }]}
+          options={LEAD_TYPE_OPTIONS}
           allLabel="All types"
         />
         <AdminFilterSelect

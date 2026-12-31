@@ -10,7 +10,8 @@ import { Spinner } from "./ui/Icons";
 interface Props {
   open: boolean;
   onClose: () => void;
-  type: LeadType;
+  /** demo requests have their own page (/book-demo) */
+  type: Exclude<LeadType, "demo">;
   purpose: string;
   classId?: string | null;
   syllabusId?: string | null;

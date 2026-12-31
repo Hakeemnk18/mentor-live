@@ -5,6 +5,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { getFacultiesByChapter } from "../../../api/faculty.api";
 import FacultyCard from "../components/FacultyCard";
 import SearchInput from "../components/SearchInput";
+import BookDemoLink from "../components/BookDemoLink";
 import LeadFormModal from "../components/LeadFormModal";
 import PageHero from "../components/ui/PageHero";
 import ListingToolbar from "../components/ui/ListingToolbar";
@@ -85,6 +86,7 @@ const ChapterFacultyPage: React.FC = () => {
         title={chapterName || "Chapter Faculty"}
         sub="Browse tutors who specialize in teaching this chapter"
         context={context || undefined}
+        action={<BookDemoLink context={{ syllabusId, classId }} />}
       >
         <ListingToolbar
           search={<SearchInput value={search} onChange={setSearch} placeholder="Search tutors..." />}

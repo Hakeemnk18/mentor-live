@@ -6,6 +6,7 @@ import { getChaptersList } from "../../../api/chapter.api";
 import ChapterCard from "../components/ChapterCard";
 import SubjectPills from "../components/SubjectPills";
 import SearchInput from "../components/SearchInput";
+import BookDemoLink from "../components/BookDemoLink";
 import LeadFormModal from "../components/LeadFormModal";
 import { getSubjectsForUser } from "../../../api/subject.api";
 import PageHero from "../components/ui/PageHero";
@@ -75,6 +76,7 @@ const ChapterListingPage: React.FC = () => {
         title="Available Chapters"
         sub="Browse chapters and pick what you'd like to learn from our curated collection"
         context={context || undefined}
+        action={<BookDemoLink context={{ syllabusId, classId, variantId: subjectId }} />}
       >
         <ListingToolbar
           filters={

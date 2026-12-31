@@ -3,6 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { getBlogById } from "../../../api/blog.api";
+import BookDemoLink from "../components/BookDemoLink";
+import CtaLink from "../components/ui/CtaLink";
 import Reveal from "../components/ui/Reveal";
 import Bear from "../components/ui/Bear";
 import EmptyState from "../components/ui/EmptyState";
@@ -143,12 +145,10 @@ const BlogDetailsPage: React.FC = () => {
               <div className="text-[15px] text-ml-soft">Book a live session with one of our faculty.</div>
             </div>
           </div>
-          <Link
-            to="/book-tutor"
-            className="h-[52px] px-6 rounded-full bg-ml-coral text-ml-deep font-extrabold text-[15px] inline-flex items-center hover:text-ml-deep transition-transform hover:-translate-y-0.5"
-          >
-            Book a Tutor
-          </Link>
+          <div className="flex flex-wrap gap-2.5">
+            <CtaLink to="/book-tutor">Book a Tutor</CtaLink>
+            <BookDemoLink tone="white" />
+          </div>
         </div>
       </Reveal>
     </article>
