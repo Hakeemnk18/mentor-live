@@ -25,9 +25,31 @@ type Props<V extends string | number> = {
   emptyText?: string;
   id?: string;
   className?: string;
+  /** "lg" matches the taller fields of the public forms. */
+  size?: "md" | "lg";
+  /** Shorter text for the closed field, e.g. "+91" while the list says "India". */
+  selectedLabel?: string;
+  /** The list may be wider than a narrow field. */
+  menuMinWidth?: number;
 };
 
 type Pos = { left: number; width: number; top?: number; bottom?: number; maxHeight: number };
+
+const SIZES = {
+  md: {
+    base: "rounded-xl border px-3.5 text-sm h-11 sm:h-10",
+    error: "border-red-400",
+    menu: "",
+    label: "truncate",
+  },
+  lg: {
+    base: "rounded-2xl border-2 px-4 text-base h-[52px]",
+    error: "border-ml-coral",
+    // the list is drawn outside the page, so it needs the site font itself
+    menu: "font-jakarta",
+    label: "py-2 leading-snug break-words min-w-0",
+  },
+} as const;
 
 const ROW_H = 40;
 const SHEET_QUERY = "(max-width: 639px)";
@@ -50,6 +72,9 @@ export default function AdminSelect<V extends string | number>({
   emptyText = "No matches",
   id,
   className = "",
+  size = "md",
+  selectedLabel,
+  menuMinWidth = 160,
 }: Props<V>) {
   const uid = useId();
   const listId = `${uid}-list`;
@@ -66,7 +91,7 @@ export default function AdminSelect<V extends string | number>({
 
   const selected = options.find((o) => o.value === value);
   const q = query.trim().toLowerCase();
-  const rows = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
+  const rows = q ? options.filter((o) => `${o.label} ${o.hint ?? ""}`.toLowerCase().includes(q)) : options;
 
   /* ── positioning ── */
   const computePos = (): Pos | null => {
@@ -76,8 +101,8 @@ export default function AdminSelect<V extends string | number>({
     const want = Math.min(options.length * ROW_H + 12 + (searchable ? 52 : 0), 320);
     const below = window.innerHeight - r.bottom - 12;
     const above = r.top - 12;
-    const width = Math.max(r.width, 160);
-    const left = Math.min(r.left, window.innerWidth - width - 8);
+    const width = Math.min(Math.max(r.width, menuMinWidth), window.innerWidth - 16);
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
     if (below >= want || below >= above) {
       return { left, width, top: r.bottom + 6, maxHeight: Math.min(320, below - 6) };
     }
@@ -185,11 +210,12 @@ export default function AdminSelect<V extends string | number>({
 
   /* ── pieces ── */
   const triggerCls = [
-    "group w-full inline-flex items-center justify-between gap-2 rounded-xl border bg-white px-3.5 text-left text-sm",
-    "h-11 sm:h-10 transition-[border-color,box-shadow] focus:outline-none",
+    "group w-full inline-flex items-center justify-between gap-2 bg-white text-left",
+    "transition-[border-color,box-shadow] focus:outline-none",
+    SIZES[size].base,
     disabled ? "cursor-not-allowed opacity-55 bg-[#FAF8FE]" : "cursor-pointer",
     error
-      ? "border-red-400"
+      ? SIZES[size].error
       : open
       ? "border-[#6D35D9] ring-[3px] ring-[#6D35D9]/15"
       : "border-[#E4DDF2] hover:border-[#CBB9F0] focus-visible:border-[#6D35D9] focus-visible:ring-[3px] focus-visible:ring-[#6D35D9]/15",
@@ -232,7 +258,7 @@ export default function AdminSelect<V extends string | number>({
             onClick={() => choose(o)}
             className={[
               "flex items-center gap-2 rounded-[10px] px-3 select-none transition-colors",
-              sheet ? "min-h-[48px] text-[15px]" : "min-h-[38px] text-sm",
+              sheet ? "min-h-[48px] text-[15px]" : size === "lg" ? "min-h-[42px] text-[15px]" : "min-h-[38px] text-sm",
               o.disabled
                 ? "opacity-45 cursor-not-allowed text-[#2A1650]"
                 : isSel
@@ -242,7 +268,7 @@ export default function AdminSelect<V extends string | number>({
                 : "text-[#2A1650] cursor-pointer",
             ].join(" ")}
           >
-            <span className="flex-1 truncate">{o.label}</span>
+            <span className={`flex-1 ${SIZES[size].label}`}>{o.label}</span>
             {o.hint && <span className="text-xs text-[#8A80A3] font-normal">{o.hint}</span>}
             {isSel && (
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -274,7 +300,7 @@ export default function AdminSelect<V extends string | number>({
         className={triggerCls}
       >
         <span className={`truncate ${selected ? "text-[#2A1650]" : "text-[#8A80A3]"}`}>
-          {selected ? selected.label : placeholder}
+          {selected ? (selectedLabel ?? selected.label) : placeholder}
         </span>
         <svg
           className={`w-[18px] h-[18px] shrink-0 text-[#6D35D9] transition-transform duration-200 ${open ? "rotate-180" : ""}`}
@@ -293,11 +319,11 @@ export default function AdminSelect<V extends string | number>({
       {open &&
         createPortal(
           sheet ? (
-            <div className="fixed inset-0 z-[1200]">
+            <div className="fixed inset-0 z-[2100]">
               <div className="absolute inset-0 bg-black/40 ml-sel-fade" onClick={() => closeMenu()} />
               <div
                 ref={menuRef}
-                className="absolute inset-x-0 bottom-0 max-h-[75dvh] flex flex-col rounded-t-3xl bg-white shadow-[0_-18px_40px_-16px_rgba(42,22,80,0.35)] ml-sel-sheet"
+                className={`absolute inset-x-0 bottom-0 max-h-[75dvh] flex flex-col rounded-t-3xl bg-white shadow-[0_-18px_40px_-16px_rgba(42,22,80,0.35)] ml-sel-sheet ${SIZES[size].menu}`}
                 style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
               >
                 <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-[#E4DDF2]" />
@@ -315,18 +341,18 @@ export default function AdminSelect<V extends string | number>({
                   </button>
                 </div>
                 <div className="px-3">{searchBox}</div>
-                <div className="overflow-y-auto px-3 pb-4">{list}</div>
+                <div className="overflow-y-auto overscroll-contain px-3 pb-4 [scrollbar-width:thin] [scrollbar-color:#CBB9F0_transparent]">{list}</div>
               </div>
             </div>
           ) : (
             pos && (
               <div
                 ref={menuRef}
-                className="fixed z-[1200] flex flex-col rounded-2xl border border-[#E4DDF2] bg-white shadow-[0_18px_40px_-16px_rgba(42,22,80,0.35)] ml-sel-pop"
+                className={`fixed z-[2100] flex flex-col overflow-hidden rounded-2xl border border-[#E4DDF2] bg-white shadow-[0_18px_40px_-16px_rgba(42,22,80,0.35)] ml-sel-pop ${SIZES[size].menu}`}
                 style={{ left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight }}
               >
                 {searchBox}
-                <div className="overflow-y-auto">{list}</div>
+                <div className="overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:#CBB9F0_transparent]">{list}</div>
               </div>
             )
           ),

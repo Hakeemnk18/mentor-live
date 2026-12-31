@@ -25,10 +25,11 @@ const badFields = (body: unknown) => {
 
 test("a demo request needs only the class details, a name and a phone number", () => {
   assert.deepEqual(badFields(demo), []);
+  assert.deepEqual(badFields({ ...demo, subjectName: null }), []);
 });
 
-test("a demo request without a syllabus, class or subject is refused", () => {
-  for (const field of ["syllabusId", "syllabusName", "classId", "className", "subjectName"]) {
+test("a demo request without a syllabus or class is refused", () => {
+  for (const field of ["syllabusId", "syllabusName", "classId", "className"]) {
     assert.deepEqual(badFields({ ...demo, [field]: "" }), [field]);
   }
 });

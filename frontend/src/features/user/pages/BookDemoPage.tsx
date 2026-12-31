@@ -1,31 +1,34 @@
 import { useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import type { CountryCode } from "libphonenumber-js";
 import { getFacultyPublicProfile } from "../../../api/faculty.api";
 import { createLead } from "../../../api/lead.api";
 import { handleApiError } from "../../../shared/utils/handle.api.error";
 import { useBusinessInfo } from "../../../shared/utils/useBusinessInfo";
 import { usePageTitle } from "../../../shared/utils/usePageTitle";
 import { useScrollToTopOnChange } from "../../../shared/hooks/useScrollToTopOnChange";
-import DemoDetailsForm from "../components/demo/DemoDetailsForm";
 import {
   EMPTY_DEMO_DETAILS,
+  readPhone,
   toInternationalPhone,
-  validateDemoDetails,
   type DemoDetails,
   type DemoErrors,
 } from "../components/demo/demoDetails";
 import BearFormShell from "../components/ui/BearFormShell";
-import ChoiceGroup from "../components/ui/ChoiceGroup";
-import CtaLink from "../components/ui/CtaLink";
-import StepProgress from "../components/ui/StepProgress";
-import { ArrowRight } from "../components/ui/Icons";
-import { OTHER_SUBJECT, useDemoOptions } from "../hooks/useDemoOptions";
+import { errorTextCls, fieldCls } from "../components/ui/formStyles";
+import { Check, Spinner } from "../components/ui/Icons";
+import PhoneNumberInput from "../components/ui/PhoneNumberInput";
+import SelectField from "../components/ui/SelectField";
+import { useDemoOptions } from "../hooks/useDemoOptions";
 
 const PURPOSE_MAX = 200; // same limit as the API
+const fieldLabel = "text-sm font-bold text-ml-ink";
+const mainButton =
+  "h-[54px] w-full rounded-2xl bg-ml-coral text-ml-deep font-extrabold text-base inline-flex items-center justify-center gap-2.5 cursor-pointer transition hover:brightness-105 disabled:opacity-60 disabled:cursor-not-allowed";
 
 /**
- * Ask for a demo class: syllabus → class → subject, then contact details.
+ * Ask for a demo class: name, class, syllabus and WhatsApp number.
  * Links can fill in the choices, e.g. /book-demo?facultyId=…&variantId=… from a tutor's profile.
  */
 const BookDemoPage: React.FC = () => {
@@ -33,15 +36,12 @@ const BookDemoPage: React.FC = () => {
   const business = useBusinessInfo();
   const [params] = useSearchParams();
   const facultyId = params.get("facultyId") ?? "";
-  const linkedVariant = params.get("variantId") ?? "";
 
   const [chosen, setChosen] = useState({
     syllabusId: params.get("syllabusId") ?? "",
     classId: params.get("classId") ?? "",
-    variantId: linkedVariant,
+    variantId: params.get("variantId") ?? "",
   });
-  // a link that already names the subject goes straight to the details
-  const [step, setStep] = useState<"class" | "details">(linkedVariant ? "details" : "class");
   const [details, setDetails] = useState<DemoDetails>(EMPTY_DEMO_DETAILS);
   const [errors, setErrors] = useState<DemoErrors>({});
 
@@ -54,196 +54,174 @@ const BookDemoPage: React.FC = () => {
     refetchOnWindowFocus: false,
   });
   const offerings = tutor?.subjectOffering.length ? tutor.subjectOffering : undefined;
-
-  const { syllabuses, classes, subjects, syllabus, studentClass, subject, loading } = useDemoOptions(
+  const { classes, syllabuses, studentClass, syllabus, subject, loading, failed, retry } = useDemoOptions(
     chosen,
     offerings,
     !tutorLoading,
   );
-  const ready = !!syllabus && !!studentClass && !!subject;
 
   const demoMutation = useMutation({
     mutationFn: createLead,
     onError: (err) => setErrors((handleApiError(err) as DemoErrors | null) ?? {}),
   });
-
-  const view = demoMutation.isSuccess ? "done" : step === "details" && ready ? "details" : "class";
   const topRef = useRef<HTMLDivElement>(null);
-  useScrollToTopOnChange(topRef, view);
+  useScrollToTopOnChange(topRef, demoMutation.isSuccess ? "sent" : "form");
 
-  const choose = (patch: Partial<typeof chosen>) => {
-    setStep("class");
-    setChosen((prev) => ({ ...prev, ...patch }));
-  };
-
-  const changeDetails = (patch: Partial<DemoDetails>) => {
+  const clearError = (field: keyof DemoErrors) => setErrors((prev) => ({ ...prev, [field]: undefined }));
+  const changeDetails = (field: "name" | "phone", patch: Partial<DemoDetails>) => {
     setDetails((prev) => ({ ...prev, ...patch }));
-    setErrors((prev) => {
-      const next = { ...prev };
-      (Object.keys(patch) as (keyof DemoDetails)[]).forEach((key) => delete next[key]);
-      return next;
-    });
+    clearError(field);
+  };
+  const choose = (field: "classId" | "syllabusId", id: string) => {
+    // keeps what is on the screen, also when it was chosen by the link
+    setChosen((prev) => ({ ...prev, classId: studentClass?.id ?? "", syllabusId: syllabus?.id ?? "", [field]: id }));
+    clearError(field);
   };
 
-  const submit = () => {
-    if (!syllabus || !studentClass || !subject || demoMutation.isPending) return;
-    const found = validateDemoDetails(details);
-    setErrors(found);
-    if (Object.keys(found).length > 0) return;
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (demoMutation.isPending) return;
+    const phone = toInternationalPhone(details);
+    if (details.name.trim().length < 2 || !studentClass || !syllabus || !phone) {
+      setErrors({
+        name: details.name.trim().length < 2 ? "Enter your name" : undefined,
+        classId: studentClass ? undefined : "Choose your class",
+        syllabusId: syllabus ? undefined : "Choose your syllabus",
+        phone: phone ? undefined : "Enter a valid WhatsApp number",
+      });
+      return;
+    }
+    setErrors({});
     demoMutation.mutate({
       type: "demo",
-      purpose: `Demo class: ${subject.name}${tutor ? ` with ${tutor.name}` : ""}`.slice(0, PURPOSE_MAX),
+      purpose: `Demo class${subject ? `: ${subject.name}` : ""}${tutor ? ` with ${tutor.name}` : ""}`.slice(0, PURPOSE_MAX),
       name: details.name.trim(),
-      phone: toInternationalPhone(details),
-      email: details.email.trim() || null,
-      message: details.message.trim() || null,
+      phone,
       syllabusId: syllabus.id,
       syllabusName: syllabus.name,
       classId: studentClass.id,
       className: studentClass.name,
-      subjectName: subject.name,
-      preferredDays: details.preferredDays || null,
-      preferredTime: details.preferredTime || null,
+      subjectName: subject?.name ?? null,
       facultyId: tutor?.id ?? null,
       facultyName: tutor?.name ?? null,
     });
   };
 
-  const summary = [syllabus?.name, studentClass?.name, subject?.name].filter(Boolean).join(" · ");
-  const bear = {
-    class: {
-      tag: "STEP 1 OF 2",
-      pose: "guide",
-      says: !syllabus
-        ? "Hi! Which syllabus are you studying?"
-        : !studentClass
-          ? "Nice choice! Now tell me your class."
-          : !subject
-            ? "Which subject would you like to try?"
-            : "Great! Press Continue and tell us how to reach you.",
-    },
-    details: { tag: "STEP 2 OF 2", pose: "phone", says: "Almost done! Where can we contact you?" },
-    done: { tag: "REQUEST SENT", pose: "celebrate", says: "Yay! See you in class." },
-  }[view] as { tag: string; pose: "guide" | "phone" | "celebrate"; says: string };
-
   return (
     <div ref={topRef} className="scroll-mt-[72px]">
-      <BearFormShell {...bear} compact>
-        {view === "done" ? (
-          <div className="my-auto flex flex-col gap-5" role="status">
-            <h1 className="m-0 font-display font-extrabold text-[clamp(32px,4.4vw,48px)] leading-[1.02] tracking-[-0.04em] text-ml-deep">
-              We've got your request!
-            </h1>
-            <p className="m-0 text-[17px] leading-relaxed text-ml-muted max-w-[32em]">
-              We'll contact you on <strong className="text-ml-ink">{toInternationalPhone(details)}</strong> to arrange your demo
-              class{tutor ? ` with ${tutor.name}` : ""}.
+      <BearFormShell
+        tag={demoMutation.isSuccess ? "REQUEST SENT" : "DEMO CLASS"}
+        says={demoMutation.isSuccess ? "Yay! See you in class." : "Hi! Come and try a class with us."}
+        pose={demoMutation.isSuccess ? "celebrate" : "guide"}
+      >
+        {demoMutation.isSuccess ? (
+          <div className="my-auto flex flex-col items-center text-center gap-4 py-3" role="status">
+            <span className="w-14 h-14 rounded-full bg-[#DDF3E6] text-[#1E7A4B] flex items-center justify-center">
+              <Check className="w-7 h-7" />
+            </span>
+            <h1 className="m-0 font-display font-extrabold text-[28px] leading-tight tracking-[-0.03em] text-ml-deep">Request sent</h1>
+            <p className="m-0 text-base leading-relaxed text-ml-muted break-words">
+              We'll message you on WhatsApp at <strong className="text-ml-ink whitespace-nowrap">{toInternationalPhone(details)}</strong> to
+              arrange your demo class{tutor ? ` with ${tutor.name}` : ""}.
             </p>
-            <p className="m-0 self-start px-4 py-3 rounded-[18px] bg-ml-mist font-extrabold text-ml-ink">{summary}</p>
-            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
-              <CtaLink to="/book-tutor">
-                Browse tutors
-                <ArrowRight className="w-[18px] h-[18px]" />
-              </CtaLink>
-              <a
-                href={business.whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="h-[52px] px-6 rounded-full border-2 border-ml-line font-extrabold text-[15px] text-ml-deep inline-flex items-center justify-center gap-2 hover:border-[#25D366] transition-colors"
-              >
-                <span className="w-2 h-2 rounded-full bg-[#25D366]" aria-hidden="true" />
-                Chat on WhatsApp
-              </a>
-            </div>
+            <Link to="/book-tutor" className={`${mainButton} mt-2`}>
+              Browse tutors
+            </Link>
+            <a
+              href={business.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-11 inline-flex items-center text-sm font-bold text-ml-deep underline underline-offset-4"
+            >
+              Chat with us on WhatsApp
+            </a>
           </div>
         ) : (
-          <>
-            <div className="flex flex-col gap-2.5">
-              <h1 className="m-0 font-display font-extrabold text-[clamp(32px,4.4vw,48px)] leading-[1.02] tracking-[-0.04em] text-ml-deep break-words">
-                Book a Demo Class
-                {tutor && <span className="block text-ml-coral text-[0.72em] leading-[1.15] mt-1">with {tutor.name}</span>}
+          <form noValidate onSubmit={submit} className="my-auto flex flex-col gap-5">
+            <div>
+              <h1 className="m-0 font-display font-extrabold text-[clamp(26px,6vw,32px)] leading-tight tracking-[-0.03em] text-ml-deep">
+                Book a demo class
               </h1>
-              <p className="m-0 text-base leading-relaxed text-ml-muted max-w-[32em]">
-                {view === "class"
-                  ? "Tell us what you're studying. It takes less than a minute."
-                  : "We'll contact you to fix a time that suits you."}
+              <p className="m-0 mt-1.5 text-[15px] leading-relaxed text-ml-muted break-words">
+                {tutor ? (
+                  <>
+                    With <strong className="text-ml-ink">{tutor.name}</strong>
+                    {subject && ` · ${subject.name}`}
+                  </>
+                ) : (
+                  "We'll message you on WhatsApp to fix a time."
+                )}
               </p>
             </div>
 
-            <StepProgress
-              steps={[
-                { label: "Syllabus", done: !!syllabus, active: !syllabus },
-                { label: "Class", done: !!studentClass, active: !!syllabus && !studentClass },
-                { label: "Subject", done: ready, active: !!studentClass && !ready },
-                { label: "Details", done: false, active: view === "details" },
-              ]}
-            />
+            <label className="flex flex-col gap-1.5">
+              <span className={fieldLabel}>Name</span>
+              <input
+                value={details.name}
+                onChange={(e) => changeDetails("name", { name: e.target.value })}
+                placeholder="Student's name"
+                autoComplete="name"
+                maxLength={100}
+                aria-invalid={!!errors.name}
+                className={fieldCls(errors.name)}
+              />
+              {errors.name && <span className={errorTextCls}>{errors.name}</span>}
+            </label>
 
-            {view === "class" ? (
-              <>
-                <ChoiceGroup
-                  legend="Syllabus"
-                  tone="violet"
-                  options={syllabuses}
-                  value={syllabus?.id ?? ""}
-                  onChange={(syllabusId) => choose({ syllabusId })}
-                  loading={loading.syllabus}
-                  emptyText="No syllabus available right now."
-                />
-                <ChoiceGroup
-                  legend="Class / Grade"
-                  layout="tile"
-                  options={classes}
-                  value={studentClass?.id ?? ""}
-                  onChange={(classId) => choose({ classId })}
-                  loading={loading.class}
-                  lockedHint={syllabus ? undefined : "(pick a syllabus first)"}
-                  emptyText="No classes available right now."
-                />
-                <ChoiceGroup
-                  legend="Subject"
-                  options={subjects}
-                  value={subject?.id ?? ""}
-                  onChange={(variantId) => choose({ variantId })}
-                  loading={loading.subject}
-                  lockedHint={studentClass ? undefined : "(pick a class first)"}
-                />
-                <button
-                  type="button"
-                  onClick={() => setStep("details")}
-                  disabled={!ready}
-                  className={`h-[58px] rounded-[18px] font-extrabold text-base flex items-center justify-center gap-2.5 transition-all duration-[250ms] ${
-                    ready ? "bg-ml-coral text-ml-deep cursor-pointer hover:-translate-y-0.5" : "bg-[#EEEAF5] text-[#8E86A3] cursor-not-allowed"
-                  }`}
-                >
-                  Continue
-                  <ArrowRight className="w-[18px] h-[18px]" />
+            <div className="grid grid-cols-1 min-[500px]:grid-cols-2 gap-x-3 gap-y-5">
+              <SelectField
+                label="Class"
+                placeholder="Select class"
+                options={classes}
+                value={studentClass?.id ?? ""}
+                onChange={(id) => choose("classId", id)}
+                loading={loading}
+                error={errors.classId}
+              />
+              <SelectField
+                label="Syllabus"
+                placeholder="Select syllabus"
+                options={syllabuses}
+                value={syllabus?.id ?? ""}
+                onChange={(id) => choose("syllabusId", id)}
+                loading={loading}
+                error={errors.syllabusId}
+              />
+            </div>
+            {failed && (
+              <p className={errorTextCls}>
+                Could not load the classes.{" "}
+                <button type="button" onClick={retry} className="underline underline-offset-2 cursor-pointer">
+                  Try again
                 </button>
-              </>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-2.5 pl-4 pr-2 py-2 rounded-[18px] bg-ml-mist">
-                  <span className="min-w-0 font-extrabold text-ml-ink break-words">{summary}</span>
-                  <button
-                    type="button"
-                    onClick={() => setStep("class")}
-                    className="h-10 px-4 rounded-full bg-white text-ml-deep text-sm font-extrabold cursor-pointer hover:bg-ml-lav transition-colors"
-                  >
-                    Change
-                  </button>
-                </div>
-                <DemoDetailsForm
-                  value={details}
-                  errors={errors}
-                  onChange={changeDetails}
-                  onSubmit={submit}
-                  submitting={demoMutation.isPending}
-                  messagePlaceholder={
-                    subject?.id === OTHER_SUBJECT.id ? "Which subject do you need?" : "Anything you'd like us to know"
-                  }
-                />
-              </>
+              </p>
             )}
-          </>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="demo-phone" className={fieldLabel}>
+                WhatsApp number
+              </label>
+              <PhoneNumberInput
+                id="demo-phone"
+                country={details.country}
+                onCountryChange={(country: CountryCode) => changeDetails("phone", { country })}
+                value={details.phone}
+                onChange={(phone) => changeDetails("phone", readPhone(phone))}
+                error={errors.phone}
+              />
+              {errors.phone && <span className={errorTextCls}>{errors.phone}</span>}
+            </div>
+
+            <button type="submit" disabled={demoMutation.isPending} className={`${mainButton} mt-1`}>
+              {demoMutation.isPending ? (
+                <>
+                  <Spinner /> Sending…
+                </>
+              ) : (
+                "Book demo class"
+              )}
+            </button>
+          </form>
         )}
       </BearFormShell>
     </div>

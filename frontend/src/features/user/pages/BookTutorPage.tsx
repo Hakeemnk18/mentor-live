@@ -65,13 +65,13 @@ const BookTutorPage: React.FC = () => {
 
   return (
     <BearFormShell tag={stepTag} says={bearSays} pose={ready ? "celebrate" : "guide"}>
-      <div className="flex flex-col gap-2.5">
-        <h1 className="m-0 font-display font-extrabold text-[clamp(32px,4.4vw,48px)] leading-[1.02] tracking-[-0.04em] text-ml-deep">
+      <div className="flex flex-col gap-2">
+        <h1 className="m-0 font-display font-extrabold text-[clamp(26px,3.2vw,36px)] leading-[1.05] tracking-[-0.04em] text-ml-deep">
           Find Your Perfect
           <br />
           <span className="text-ml-violet">Learning Match</span>
         </h1>
-        <p className="m-0 text-base leading-relaxed text-ml-muted max-w-[32em]">
+        <p className="m-0 text-[15px] leading-normal text-ml-muted max-w-[32em]">
           Tell us what you're studying, and we'll pair you with the best specialized faculty in the field
         </p>
       </div>
@@ -99,28 +99,28 @@ const BookTutorPage: React.FC = () => {
       />
 
       {/* Buttons */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <button
           type="button"
           onClick={handleFindFaculty}
           disabled={!ready}
-          className={`h-[58px] rounded-[18px] font-extrabold text-base tracking-[0.04em] flex items-center justify-center gap-2.5 transition-all duration-[250ms] ${
+          className={`h-12 rounded-xl font-extrabold text-sm tracking-[0.04em] flex items-center justify-center gap-2 transition-all duration-[250ms] ${
             ready ? "bg-ml-violet text-white cursor-pointer hover:-translate-y-0.5" : "bg-[#EEEAF5] text-[#8E86A3] cursor-not-allowed"
           }`}
         >
           FIND FACULTY
-          <ArrowRight className="w-[18px] h-[18px]" />
+          <ArrowRight className="w-4 h-4" />
         </button>
         <button
           type="button"
           onClick={handleFindChapters}
           disabled={!ready}
-          className={`h-[58px] rounded-[18px] font-extrabold text-base tracking-[0.04em] flex items-center justify-center gap-2.5 transition-all duration-[250ms] ${
+          className={`h-12 rounded-xl font-extrabold text-sm tracking-[0.04em] flex items-center justify-center gap-2 transition-all duration-[250ms] ${
             ready ? "bg-ml-coral text-ml-deep cursor-pointer hover:-translate-y-0.5" : "bg-[#EEEAF5] text-[#8E86A3] cursor-not-allowed"
           }`}
         >
           FIND CHAPTERS
-          <ArrowRight className="w-[18px] h-[18px]" />
+          <ArrowRight className="w-4 h-4" />
         </button>
       </div>
 
