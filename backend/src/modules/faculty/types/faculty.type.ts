@@ -65,7 +65,6 @@ export interface FacultyProps {
   rejectionReason?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
-  previousRequestId?: string | null;
   pendingChange?: PendingProfileChange | null;
   changeRejectionReason?: string | null;
 }
@@ -89,15 +88,21 @@ export type FacultyRequestView = {
   completion: number;
 };
 
-/** A faculty record as the draft flow sees it (all statuses, including drafts). */
+/** A faculty record as the draft flow sees it (all statuses, including drafts). Values may be unfinished. */
 export type DraftRecord = {
   id: string;
   name: string;
+  qualifications: string[];
+  description: string;
+  demoClass: string;
+  image: { url: string; publicId: string } | null;
+  isFeatured: boolean;
+  subjects: SubjectOfferingItem[];
+  chapterIds: string[];
   status: FacultyStatus;
   contactEmail: string | null;
   contactPhone: string | null;
   draftStep: number;
-  draftData: Record<string, unknown> | null;
   rejectionHistory: { reason: string; at: Date }[];
   rejectionReason: string | null;
   reviewedAt: Date | null;

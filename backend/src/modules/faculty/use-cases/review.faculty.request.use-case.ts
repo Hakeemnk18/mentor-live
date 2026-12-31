@@ -34,8 +34,6 @@ export class ReviewFacultyRequestUseCase implements IReviewFacultyRequestUseCase
       ? await this._accountService.createSetPasswordLink(approved)
       : null;
     await this._facultyRepository.save(approved);
-    // the saved form is only needed while the request can still be corrected
-    await this._facultyRepository.updateRecordFields(facultyId, { draftStep: 0 }, ["draftData"]);
 
     const mail = facultyApprovedEmail(approved.name, setPasswordUrl);
     await this.notify(approved, mail.subject, mail.text);

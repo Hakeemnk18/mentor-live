@@ -36,11 +36,17 @@ function toDraftRecord(doc: any): DraftRecord {
   return {
     id: doc._id.toString(),
     name: doc.name ?? "",
+    qualifications: doc.qualifications ?? [],
+    description: doc.description ?? "",
+    demoClass: doc.demoClass ?? "",
+    image: doc.image?.url ? { url: doc.image.url, publicId: doc.image.publicId ?? "" } : null,
+    isFeatured: doc.isFeatured ?? false,
+    subjects: (doc.subjectOffering ?? []).map((s: any) => ({ variantId: String(s.variantId), price: s.price })),
+    chapterIds: (doc.chapterSlots ?? []).map((c: any) => String(c.chapter)),
     status: doc.status ?? "approved",
     contactEmail: doc.contactEmail ?? null,
     contactPhone: doc.contactPhone ?? null,
     draftStep: doc.draftStep ?? 0,
-    draftData: doc.draftData ?? null,
     rejectionHistory: doc.rejectionHistory ?? [],
     rejectionReason: doc.rejectionReason ?? null,
     reviewedAt: doc.reviewedAt ?? null,
@@ -147,9 +153,15 @@ export class FacultyRepository implements IFacultyRepository {
     }));
   }
 
-  /** Drafts only. Uses the record's last update, so any save keeps a draft alive. */
+  /** Drafts only, with their class times. Uses the record's last update, so any save keeps a draft alive. */
   async deleteStaleDrafts(olderThan: Date): Promise<number> {
-    const result = await FacultyModel.deleteMany({ status: "draft", updatedAt: { $lt: olderThan } });
+    const stale = { status: "draft" as const, updatedAt: { $lt: olderThan } };
+    const ids = await FacultyModel.find(stale).distinct("_id");
+    if (ids.length === 0) return 0;
+    const result = await FacultyModel.deleteMany({ ...stale, _id: { $in: ids } });
+    // a draft saved in the meantime was kept, so its class times stay too
+    const kept = new Set((await FacultyModel.find({ _id: { $in: ids } }).distinct("_id")).map(String));
+    await FacultySlotModel.deleteMany({ facultyId: { $in: ids.filter((id) => !kept.has(String(id))) } });
     return result.deletedCount ?? 0;
   }
 
@@ -357,7 +369,8 @@ export class FacultyRepository implements IFacultyRepository {
       /* slots from FacultySlot collection */
       slots: slotDocs.map(FacultySlotMapper.toAdminView),
 
-      chapterSlots: doc.chapterSlots.map((c) => ({
+      // a chapter or subject that no longer exists is left out, so the rest still opens
+      chapterSlots: (doc.chapterSlots ?? []).filter((c) => c.chapter).map((c) => ({
         id: c._id.toString(),
         isAvailable: c.isAvailable,
         chapter: {
@@ -369,7 +382,7 @@ export class FacultyRepository implements IFacultyRepository {
         poolCycle: c.poolCycle ?? 1,
       })),
 
-      subjectOffering: doc.subjectOffering.map((so: any) => ({
+      subjectOffering: (doc.subjectOffering ?? []).filter((so) => so.variantId).map((so: any) => ({
         id: so.variantId._id.toString(),
         price: so.price,
         class: {
@@ -1032,6 +1045,16 @@ export class FacultyRepository implements IFacultyRepository {
         { $sort: { waiting: -1, createdAt: -1, _id: -1 } },
         { $skip: (page - 1) * limit },
         { $limit: limit },
+        // one class time is enough to know that the step is filled in
+        {
+          $lookup: {
+            from: FacultySlotModel.collection.name,
+            localField: "_id",
+            foreignField: "facultyId",
+            pipeline: [{ $limit: 1 }, { $project: { _id: 1 } }],
+            as: "anySlot",
+          },
+        },
       ]),
       FacultyModel.countDocuments(filter),
     ]);

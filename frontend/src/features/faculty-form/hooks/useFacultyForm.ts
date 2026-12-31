@@ -19,7 +19,7 @@ import type {
   TimeRow,
 } from "../types";
 import { ALL_SUBJECTS, STEP_META, TEST_CONTACT } from "../constants"; // TEMP-TESTING: TEST_CONTACT
-import { rowDays, sortDays, toHHMM, toMinutes, timeStringToISOSlot } from "../utils/schedule.utils";
+import { rowDays, rowsFromSlots, sortDays, toHHMM, toMinutes, timeStringToISOSlot } from "../utils/schedule.utils";
 import {
   blockVariantId,
   buildSubjectGroups,
@@ -41,21 +41,6 @@ import {
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** "+91" followed by 10 digits, the format the phone code is sent to */
 const PHONE_RE = /^\+91[6-9]\d{9}$/;
-
-/** The form's own state as saved in a draft (see snapshotFormState). */
-type SavedFormState = {
-  name?: string;
-  qualifications?: string;
-  description?: string;
-  demoClass?: string;
-  isFeatured?: boolean;
-  imagePayload?: ImagePayload | null;
-  blocks?: SubjectBlock[];
-  timeRows?: TimeRow[];
-  sameSchedule?: boolean;
-  scheduleVariantId?: string;
-  chapterSlots?: ChapterSlotState[];
-};
 
 export type UseFacultyFormArgs = {
   open: boolean;
@@ -100,6 +85,8 @@ export function useFacultyForm({
   const [contactPhone, setContactPhoneState] = useState(TEST_CONTACT.phone); // TEMP-TESTING: prefill
   /** The phone passed the code check. Changing the phone clears it. */
   const [phoneVerified, setPhoneVerified] = useState(false);
+  /** The code was right, but the saved answers could not be loaded. The form stays closed until they are. */
+  const [savedLoadFailed, setSavedLoadFailed] = useState(false);
   /** Public: the email cannot change once a draft or a rejected request exists for this phone. */
   const [emailLocked, setEmailLocked] = useState(false);
 
@@ -143,6 +130,56 @@ export function useFacultyForm({
   /* INIT when the form opens                                           */
   /* ================================================================ */
 
+  /** Fills the profile, photo, subjects and chapters from a saved record (edit, draft or rejected request). */
+  const fillFromSaved = (saved: FacultyModalData) => {
+    setName(saved.name ?? "");
+    setQualifications((saved.qualifications ?? []).join(", "));
+    setDescription(saved.description ?? "");
+    setDemoClass(saved.demoClass ?? "");
+    setIsFeatured(saved.isFeatured ?? false);
+
+    const image = typeof saved.image === "string" ? { url: saved.image, publicId: "" } : saved.image;
+    setImageUrl(image?.url || null);
+    setImageFile(null);
+    setImagePayload(image?.url ? image : null);
+
+    // Chapter slots: load ALL, keeping each one's isAvailable state
+    setChapterSlots(
+      (saved.chapterSlots ?? []).map((cs) => ({
+        id: cs.id,
+        chapter: typeof cs.chapter === "string" ? cs.chapter : cs.chapter.id,
+        label: typeof cs.chapter === "object" ? cs.chapter.name : undefined,
+        pool: cs.pool ?? [],
+        isAvailable: cs.isAvailable !== false,
+      }))
+    );
+
+    // Subjects: one block per syllabus + subject, with the classes the tutor teaches it in
+    const byKey = new Map<string, SubjectBlock>();
+    (saved.subjectOffering ?? []).forEach((o) => {
+      const key = `${o.syllabus.id}__${o.subject.name}`;
+      if (!byKey.has(key)) {
+        byKey.set(key, { ...makeEmptyBlock(), syllabusId: o.syllabus.id, subjectName: o.subject.name });
+      }
+      const b = byKey.get(key)!;
+      b.classIds.push(o.class.id);
+      // o.id IS the SubjectVariant's _id (backend maps so._id → o.id)
+      b.known[o.class.id] = o.id;
+      b.fees[o.class.id] = o.price ?? 0;
+    });
+    if (byKey.size === 0) {
+      setBlocks([makeEmptyBlock()]);
+      return;
+    }
+    setBlocks(
+      [...byKey.values()].map((b) => {
+        const prices = b.classIds.map((c) => b.fees[c] ?? 0);
+        const same = prices.every((p) => p === prices[0]);
+        return { ...b, fee: prices[0] ?? 0, customFees: !same };
+      })
+    ); // their syllabus catalogs load in the effect below
+  };
+
   useEffect(() => {
     if (!open) return;
 
@@ -159,6 +196,7 @@ export function useFacultyForm({
     setContactEmail(TEST_CONTACT.email); // TEMP-TESTING: prefill
     setContactPhoneState(TEST_CONTACT.phone); // TEMP-TESTING: prefill
     setPhoneVerified(false);
+    setSavedLoadFailed(false);
     setEmailLocked(false);
 
     if (mode === "create" || !initialData) {
@@ -175,60 +213,7 @@ export function useFacultyForm({
       return;
     }
 
-    // Edit: fill everything from the saved faculty
-    setName(initialData.name ?? "");
-    setQualifications((initialData.qualifications ?? []).join(", "));
-    setDescription(initialData.description ?? "");
-    setDemoClass(initialData.demoClass ?? "");
-    setIsFeatured(initialData.isFeatured ?? false);
-
-    const initImageUrl = typeof initialData.image === "object" && initialData.image !== null
-      ? initialData.image.url
-      : (initialData.image as string);
-    setImageUrl(initImageUrl ?? null);
-    setImageFile(null);
-    setImagePayload(
-      initialData.image
-        ? (typeof initialData.image === "object" ? initialData.image : { url: initialData.image as string, publicId: "" })
-        : null
-    );
-
-    // Chapter slots: load ALL, keeping each one's isAvailable state
-    setChapterSlots(
-      (initialData.chapterSlots ?? []).map((cs) => ({
-        id: cs.id,
-        chapter: typeof cs.chapter === "string" ? cs.chapter : cs.chapter.id,
-        label: typeof cs.chapter === "object" ? cs.chapter.name : undefined,
-        pool: cs.pool ?? [],
-        isAvailable: cs.isAvailable !== false,
-      }))
-    );
-
-    // Subjects: one block per syllabus + subject, with the classes the tutor teaches it in
-    const offerings = initialData.subjectOffering ?? [];
-    if (offerings.length === 0) {
-      setBlocks([makeEmptyBlock()]);
-      return;
-    }
-    const byKey = new Map<string, SubjectBlock>();
-    offerings.forEach((o) => {
-      const key = `${o.syllabus.id}__${o.subject.name}`;
-      if (!byKey.has(key)) {
-        byKey.set(key, { ...makeEmptyBlock(), syllabusId: o.syllabus.id, subjectName: o.subject.name });
-      }
-      const b = byKey.get(key)!;
-      b.classIds.push(o.class.id);
-      // o.id IS the SubjectVariant's _id (backend maps so._id → o.id)
-      b.known[o.class.id] = o.id;
-      b.fees[o.class.id] = o.price ?? 0;
-    });
-    setBlocks(
-      [...byKey.values()].map((b) => {
-        const prices = b.classIds.map((c) => b.fees[c] ?? 0);
-        const same = prices.every((p) => p === prices[0]);
-        return { ...b, fee: prices[0] ?? 0, customFees: !same };
-      })
-    ); // their syllabus catalogs load in the effect below
+    fillFromSaved(initialData);
   }, [open, mode, initialData]);
 
   /* Load the subject catalog (which subjects exist for each class) for every syllabus in use —
@@ -685,6 +670,7 @@ export function useFacultyForm({
   const setContactPhone = (phone: string) => {
     setContactPhoneState(phone);
     setPhoneVerified(false); // a new number needs its own code
+    setSavedLoadFailed(false);
     clearFieldError("contactPhone");
     clearFieldError("contactVerify");
   };
@@ -747,8 +733,6 @@ export function useFacultyForm({
     }
 
     if (mode === "create") {
-      // kept with a public request, so a rejected one opens again with everything filled in
-      if (options.verifyPhone) payload.formState = snapshotFormState(finalImage);
       payload.subjectSlots = buildSubjectSlots(allSelected);
       if (options.chapters) payload.chapterSlots = chapterSlots.map((c) => ({ chapter: c.chapter }));
     } else {
@@ -765,22 +749,6 @@ export function useFacultyForm({
   /* ================================================================ */
   /* SAVE AS DRAFT and RESUME                                           */
   /* ================================================================ */
-
-  /** The form's own state, so a draft can be reopened exactly where it was left. */
-  const snapshotFormState = (image: ImagePayload | null) => ({
-    name,
-    qualifications,
-    description,
-    demoClass,
-    isFeatured,
-    // passed in: a photo uploaded in this same save is not in the state yet
-    imagePayload: image,
-    blocks,
-    timeRows,
-    sameSchedule,
-    scheduleVariantId,
-    chapterSlots,
-  });
 
   /**
    * Checks before a draft is saved. Fields may be empty or unfinished, but a filled value must not be
@@ -808,7 +776,7 @@ export function useFacultyForm({
     return wrong[first];
   };
 
-  /** The draft body: the form values, the photo (uploaded now if it is new), and the form's own state. */
+  /** The draft body: the form values and the photo (uploaded now if it is new). */
   const buildDraftData = async (): Promise<Record<string, unknown>> => {
     let finalImage = imagePayload;
     if (imageFile) {
@@ -834,70 +802,46 @@ export function useFacultyForm({
       isFeatured: options.featured ? isFeatured : false,
       subjects: subjectGroups.flatMap((g) => g.selected.map((variantId) => ({ variantId, price: g.prices[variantId] ?? 0 }))),
       ...(finalImage ? { image: finalImage } : {}),
+      subjectSlots: buildSubjectSlots(new Set(subjectGroups.flatMap((g) => g.selected))),
       ...(options.chapters ? { chapterSlots: chapterSlots.map((c) => ({ chapter: c.chapter })) } : {}),
-      formState: snapshotFormState(finalImage),
     };
   };
 
-  /** Restores the form from a saved draft and opens the step it was left on. */
+  /** Restores the form from a saved draft or rejected request and opens the step it was left on. */
   const applyDraft = (load: FacultyDraftLoad) => {
-    const data = (load.data ?? {}) as Record<string, unknown>;
-
     if (load.contactEmail) setContactEmail(load.contactEmail);
     if (load.contactPhone) setContactPhoneState(load.contactPhone);
 
-    const saved = (data.formState ?? null) as SavedFormState | null;
-    if (saved) {
-      setName(saved.name ?? "");
-      setQualifications(saved.qualifications ?? "");
-      setDescription(saved.description ?? "");
-      setDemoClass(saved.demoClass ?? "");
-      setIsFeatured(!!saved.isFeatured);
-      setImagePayload(saved.imagePayload ?? null);
-      setImageUrl(saved.imagePayload?.url ?? null);
-      setImageFile(null);
-      // block ids come from a counter, so restored blocks get fresh ids
-      const restored: SubjectBlock[] = saved.blocks?.length ? saved.blocks : [makeEmptyBlock()];
-      setBlocks(restored.map((b) => ({ ...b, id: makeEmptyBlock().id })));
-      setTimeRows(saved.timeRows ?? []);
-      setSameSchedule(saved.sameSchedule ?? true);
-      setScheduleVariantId(saved.scheduleVariantId ?? "");
-      setChapterSlots(saved.chapterSlots ?? []);
-    } else {
-      setName(typeof data.name === "string" ? data.name : "");
-      setDescription(typeof data.description === "string" ? data.description : "");
-      setDemoClass(typeof data.demoClass === "string" ? data.demoClass : "");
-      setQualifications(Array.isArray(data.qualifications) ? (data.qualifications as string[]).join(", ") : "");
-      setIsFeatured(!!data.isFeatured);
-    }
+    const saved = load.data ?? {};
+    fillFromSaved(saved);
+    const times = rowsFromSlots(saved.slots ?? [], (saved.subjectOffering ?? []).map((o) => o.id));
+    setTimeRows(times.rows);
+    setSameSchedule(times.same);
 
     if (typeof load.step === "number") setStep(Math.min(load.step, lastStep));
   };
 
   /**
-   * Public: right after the OTP passes, load this phone's saved draft and continue from it.
+   * Public: right after the OTP passes, load this phone's saved answers, then open the form.
    * Returns a message to show, or null. A pending or approved request blocks the sign-up.
    */
   const afterPhoneVerified = async (): Promise<string | null> => {
-    if (!loadDraftForPhone) return null;
-    // a failed lookup must not look like a wrong code, so it is ignored here and the form continues
+    if (!loadDraftForPhone) {
+      setPhoneVerified(true);
+      return null;
+    }
+    // The form must not open empty when the lookup fails: the next save would erase the saved answers.
     const load = await loadDraftForPhone(contactPhone).catch(() => null);
-    if (!load || !load.found) return null;
+    setSavedLoadFailed(!load);
+    if (!load) return null;
 
-    if (load.status === "draft") {
-      // a number verified with nothing saved yet has no form values to restore
-      if (!load.data) return null;
+    if (!load.found || load.status === "draft" || load.status === "rejected") {
+      setPhoneVerified(true);
+      // a number verified with nothing saved yet has no answers to restore
+      if (!load.data || (load.status === "draft" && !load.step)) return null;
       applyDraft(load);
-      return "Continuing your saved application";
+      return load.status === "draft" ? "Continuing your saved application" : "Your earlier answers are filled in";
     }
-    if (load.status === "rejected") {
-      // the reason is shown on the contact step; the earlier answers are filled in to be corrected
-      if (load.contactEmail) setContactEmail(load.contactEmail);
-      if (!load.data) return null;
-      applyDraft(load);
-      return "Your earlier answers are filled in";
-    }
-    setPhoneVerified(false);
     setErrors((prev) => ({ ...prev, contactPhone: "This mobile number already has a request. Contact us if you need help." }));
     return null;
   };
@@ -950,6 +894,7 @@ export function useFacultyForm({
     draftCheck,
     validateStep,
     afterPhoneVerified,
+    savedLoadFailed,
     // profile
     name, setName,
     qualifications, setQualifications,

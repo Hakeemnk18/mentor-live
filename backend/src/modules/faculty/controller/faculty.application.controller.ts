@@ -14,6 +14,7 @@ import {
   FacultyCodeVerifySchema,
 } from "../dtos/faculty.application.dto.js";
 import { PublicDraftSaveSchema } from "../dtos/faculty.draft.dto.js";
+import { toFormValues } from "../utils/draft.fields.js";
 import { hasRecentPhoneProof } from "../utils/phone.proof.js";
 import { createSignupToken, hasSignupSession } from "../utils/signup.session.js";
 
@@ -114,7 +115,7 @@ export class FacultyApplicationController {
 
   /**
    * Resume: after OTP, returns the saved draft for this phone.
-   * A draft or a rejected request returns its form values, so nothing has to be typed again.
+   * A draft or a rejected request returns its saved values, so nothing has to be typed again.
    * Pending or approved records return the status only.
    */
   async loadDraft(req: Request, res: Response): Promise<void> {
@@ -133,16 +134,18 @@ export class FacultyApplicationController {
         return;
       }
 
-      const isDraft = record.status === "draft";
-      const canEdit = isDraft || record.status === "rejected";
+      const canEdit = record.status === "draft" || record.status === "rejected";
+      const saved = canEdit ? await this._facultyRepository.findFacultyFullByIdForAdmin(record.id) : null;
+      // never answer "nothing saved": the form would open empty and the next save would erase the answers
+      if (canEdit && !saved) throw new CustomError(ResponseMessages.FACULTY_DRAFT_NOT_FOUND, HttpStatusCode.NOT_FOUND);
       res.status(HttpStatusCode.OK).json({
         success: true,
         found: true,
         status: record.status,
         contactEmail: record.contactEmail,
         contactPhone: record.contactPhone,
-        step: isDraft ? record.draftStep : null,
-        data: canEdit ? record.draftData : null,
+        step: canEdit ? record.draftStep : null,
+        data: saved ? toFormValues(saved) : null,
         rejectionReason: record.status === "rejected" ? record.rejectionReason : null,
       });
     } catch (error) {

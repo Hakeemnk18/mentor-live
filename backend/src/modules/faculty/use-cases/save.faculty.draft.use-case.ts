@@ -3,8 +3,11 @@ import { CustomError } from "../../../core/errors/custom.error.js";
 import { ResponseMessages } from "../../../core/constants/response.message.js";
 import { HttpStatusCode } from "../../../core/constants/http.status.codes.js";
 import type { IFacultyRepository } from "../repository/faculty.repository.interface.js";
+import type { IFacultySlotRepository } from "../../faculty-slot/repository/faculty.slot.repository.interface.js";
 import type { IPhoneVerificationRepository } from "../../phone-verification/repository/phone.verification.repository.interface.js";
 import type { FacultyDraftData } from "../dtos/faculty.draft.dto.js";
+import { toMinutes } from "../../../core/utils/validate.time.slot.js";
+import { toRecordFields } from "../utils/draft.fields.js";
 import { hasRecentPhoneProof } from "../utils/phone.proof.js";
 import { throwIfDuplicateContact } from "../utils/duplicate.error.js";
 import { findContactClash, throwIfContactClash } from "../utils/contact.clash.js";
@@ -26,7 +29,7 @@ type AdminSaveInput = SaveInput & {
 };
 
 /**
- * Saves the multi-step form as a draft (status "draft") on one faculty record.
+ * Saves the multi-step form into one faculty record, in the same fields a live faculty uses.
  * Nothing is checked for completeness here; the full rules run when the draft is submitted.
  */
 @injectable()
@@ -37,7 +40,39 @@ export class SaveFacultyDraftUseCase {
 
     @inject("IPhoneVerificationRepository")
     private readonly _phoneVerificationRepo: IPhoneVerificationRepository,
+
+    @inject("IFacultySlotRepository")
+    private readonly _facultySlotRepository: IFacultySlotRepository,
   ) {}
+
+  /** Replaces the record's class times with the ones in the form. Not sent = not touched. */
+  private async saveClassTimes(facultyId: string, data: FacultyDraftData): Promise<void> {
+    if (data.subjectSlots === undefined) return;
+    // one slot per subject, day and time, and only for subjects that are still chosen
+    const chosen = data.subjects ? new Set(data.subjects.map((s) => s.variantId)) : null;
+    const slots = new Map(
+      data.subjectSlots
+        .filter((g) => !chosen || chosen.has(g.variantId))
+        .flatMap((g) =>
+          g.times.map(
+            (t) =>
+              [
+                `${g.variantId}|${t.day}|${toMinutes(t.time)}`,
+                { facultyId, variantId: g.variantId, day: t.day, time: t.time },
+              ] as const,
+          ),
+        ),
+    );
+    await this._facultySlotRepository.deleteAllByFaculty(facultyId);
+    if (slots.size > 0) await this._facultySlotRepository.createMany([...slots.values()]);
+  }
+
+  /** A record with bookings keeps its class times. Checked before anything is written. */
+  private async assertNoBookings(facultyId: string): Promise<void> {
+    if (await this._facultySlotRepository.hasBookingsForFaculty(facultyId)) {
+      throw new CustomError(ResponseMessages.FACULTY_HAS_BOOKINGS, HttpStatusCode.CONFLICT);
+    }
+  }
 
   /**
    * The one rule for phone and email: each must be free, or already belong to the record being saved.
@@ -82,7 +117,6 @@ export class SaveFacultyDraftUseCase {
         contactPhone: phoneNumber,
         ...(email ? { contactEmail: email } : {}),
         draftStep: 0,
-        draftData: null,
       });
     } catch (error) {
       throwIfDuplicateContact(error);
@@ -92,7 +126,8 @@ export class SaveFacultyDraftUseCase {
 
   /**
    * Public tutor. The phone must have an OTP check made recently. The record is found by the phone.
-   * A rejected record is edited in place and goes back to draft (no second record is made).
+   * A rejected record is edited in place and stays rejected until it is sent again, so the admin
+   * keeps seeing it with its reason and the draft cleanup never removes it.
    */
   async savePublic(input: SaveInput & { phoneNumber: string; contactEmail?: string | undefined }): Promise<string> {
     const verification = await this._phoneVerificationRepo.findByPhoneNumber(input.phoneNumber);
@@ -110,8 +145,7 @@ export class SaveFacultyDraftUseCase {
         throw new CustomError(ResponseMessages.FACULTY_PHONE_IN_USE, HttpStatusCode.CONFLICT);
       }
 
-      const set: Record<string, unknown> = { draftStep: input.step, draftData: input.data };
-      if (input.data.name !== undefined) set.name = input.data.name;
+      const set: Record<string, unknown> = { draftStep: input.step, ...toRecordFields(input.data) };
 
       // a changed email replaces the old one, as long as the new email is not used by another record
       const email = normalizeEmail(input.contactEmail);
@@ -123,21 +157,14 @@ export class SaveFacultyDraftUseCase {
         set.contactEmail = email;
       }
 
-      if (existing.status === "rejected") {
-        // keep the earlier reason in the history, then edit the same record again
-        set.status = "draft";
-        set.rejectionHistory = [
-          ...existing.rejectionHistory,
-          { reason: existing.rejectionReason ?? "", at: existing.reviewedAt ?? new Date() },
-        ];
-      }
-
+      await this.assertNoBookings(existing.id);
       try {
         await this._facultyRepository.updateRecordFields(existing.id, set);
       } catch (error) {
         throwIfDuplicateContact(error);
         throw error;
       }
+      await this.saveClassTimes(existing.id, input.data);
       return existing.id;
     }
 
@@ -149,14 +176,15 @@ export class SaveFacultyDraftUseCase {
     await this.assertContactAvailable({ phone: input.phoneNumber, email, ownId: null });
 
     try {
-      return await this._facultyRepository.createDraftRecord({
-        name: input.data.name ?? "",
+      const id = await this._facultyRepository.createDraftRecord({
+        name: "",
+        ...toRecordFields(input.data),
         contactEmail: email,
         contactPhone: input.phoneNumber,
         draftStep: input.step,
-        draftData: input.data,
-        isFeatured: false,
       });
+      await this.saveClassTimes(id, input.data);
+      return id;
     } catch (error) {
       throwIfDuplicateContact(error);
       throw error;
@@ -178,17 +206,18 @@ export class SaveFacultyDraftUseCase {
         ownId: input.id,
       });
 
-      const set: Record<string, unknown> = { draftStep: input.step, draftData: input.data };
-      if (input.data.name !== undefined) set.name = input.data.name;
+      const set: Record<string, unknown> = { draftStep: input.step, ...toRecordFields(input.data) };
       if (input.contactEmail) set.contactEmail = input.contactEmail;
       if (input.contactPhone) set.contactPhone = input.contactPhone;
 
+      await this.assertNoBookings(input.id);
       try {
         await this._facultyRepository.updateRecordFields(input.id, set);
       } catch (error) {
         throwIfDuplicateContact(error);
         throw error;
       }
+      await this.saveClassTimes(input.id, input.data);
       return input.id;
     }
 
@@ -200,16 +229,17 @@ export class SaveFacultyDraftUseCase {
 
     // only fields with a value are stored, so empty contact details do not clash in the unique index
     const fields: Record<string, unknown> = {
-      name: input.data.name ?? "",
+      name: "",
+      ...toRecordFields(input.data),
       draftStep: input.step,
-      draftData: input.data,
-      isFeatured: false,
     };
     if (input.contactEmail) fields.contactEmail = input.contactEmail;
     if (input.contactPhone) fields.contactPhone = input.contactPhone;
 
     try {
-      return await this._facultyRepository.createDraftRecord(fields);
+      const id = await this._facultyRepository.createDraftRecord(fields);
+      await this.saveClassTimes(id, input.data);
+      return id;
     } catch (error) {
       throwIfDuplicateContact(error);
       throw error;

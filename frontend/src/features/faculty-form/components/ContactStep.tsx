@@ -146,6 +146,18 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
     }
   };
 
+  /** After the OTP: saved answers for this number are filled in, then the form opens. Never throws. */
+  const openSaved = async () => {
+    const message = await form.afterPhoneVerified();
+    if (message) toast.success(message);
+  };
+
+  const retryOpenSaved = async () => {
+    setVerifying(true);
+    await openSaved();
+    setVerifying(false);
+  };
+
   const verifyCode = async () => {
     if (checkBlocked) return;
     if (codeExpired) {
@@ -163,12 +175,9 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
       if (res?.previousRequest) {
         setPreviousReason(res.previousRequest.rejectionReason || "No reason was given.");
       }
-      form.setPhoneVerified(true);
       clearFieldError("contactVerify");
       toast.success("Mobile number verified");
-      // a saved draft for this number opens where it was left
-      const message = await form.afterPhoneVerified();
-      if (message) toast.success(message);
+      await openSaved();
     } catch (err) {
       const until = blockedUntilFrom(err);
       if (until) {
@@ -237,7 +246,7 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           <p className="m-0 font-semibold">Previous application was not approved</p>
           <p className="m-0 mt-1">Reason: {previousReason}</p>
-          <p className="m-0 mt-1">Update the details below and resubmit. The new application replaces the earlier one.</p>
+          <p className="m-0 mt-1">Your earlier answers are kept. Correct them in the next steps and send the request again.</p>
         </div>
       )}
 
@@ -259,6 +268,18 @@ export default function ContactStep({ form }: { form: FacultyForm }) {
         <div className="flex items-center gap-2 rounded-lg bg-green-50 border border-green-200 px-3 py-2.5 text-sm font-semibold text-green-700">
           <span aria-hidden="true" className="grid place-items-center h-6 w-6 rounded-full bg-green-600 text-white text-xs">✓</span>
           Mobile number verified
+        </div>
+      ) : form.savedLoadFailed ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
+          <p className="m-0">Your number is verified, but we could not load your saved application. Please try again.</p>
+          <button
+            type="button"
+            onClick={retryOpenSaved}
+            disabled={verifying}
+            className="cursor-pointer h-10 px-5 rounded-full text-sm font-bold text-white bg-[#FF6B5E] hover:bg-[#f25a4d] disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {verifying ? "Loading…" : "Try again"}
+          </button>
         </div>
       ) : !codeSent ? (
         <div className="flex flex-col gap-2 sm:items-end">

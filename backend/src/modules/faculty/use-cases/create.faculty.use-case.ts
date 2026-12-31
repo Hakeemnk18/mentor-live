@@ -115,7 +115,6 @@ export class CreateFacultyUseCase implements ICreateFacultyUseCase {
       submittedAt: options.status === "pending" ? new Date() : null,
       contactEmail: options.contactEmail ?? null,
       contactPhone: options.contactPhone ?? null,
-      previousRequestId: options.previousRequestId ?? null,
     });
 
     const faculty = await this._facultyRepository.create(facultyEntity);
